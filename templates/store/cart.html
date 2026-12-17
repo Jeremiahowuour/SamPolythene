@@ -1,0 +1,31 @@
+{% extends "store/base.html" %}
+{% load static %}
+{% block content %}
+<main class="mx-auto max-w-4xl px-4 py-8">
+  <h1 class="mb-6 text-3xl font-black">Your cart</h1>
+  {% if error %}<div class="mb-4 rounded-lg bg-red-100 p-3 text-red-800">{{ error }}</div>{% endif %}
+  {% if items %}
+  <div class="space-y-3">
+    {% for item in items %}
+    <article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
+      <img src="{{ item.product.display_image_url }}" alt="{{ item.product.name }}" class="h-20 w-20 rounded-lg bg-slate-50 object-contain p-1">
+      <div><p class="text-xs font-bold text-red-700">{{ item.product.house.name }}</p><h2 class="font-bold">{{ item.product.name }}</h2></div>
+      <form action="{% url 'update_cart' item.product.id %}" method="post" class="flex items-center gap-2">
+        {% csrf_token %}
+        <input name="quantity" type="number" min="0" max="{{ item.product.current_stock }}" value="{{ item.quantity }}" class="w-20 rounded border px-2 py-1">
+        <button class="rounded border px-3 py-1">Update</button>
+      </form>
+      <strong>KES {{ item.line_total }}</strong>
+      <a href="{% url 'remove_from_cart' item.product.id %}" class="text-sm text-red-600">Remove</a>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="mt-6 flex items-center justify-between rounded-xl bg-[#171717] p-5 text-white">
+    <strong class="text-xl">Total: KES {{ total }}</strong>
+    <a href="{% url 'checkout' %}" class="rounded-lg bg-red-700 px-5 py-3 font-black text-white hover:bg-red-800">Checkout</a>
+  </div>
+  {% else %}
+  <p class="rounded-xl border border-dashed p-10 text-center">Your cart is empty.</p>
+  {% endif %}
+</main>
+{% endblock %}

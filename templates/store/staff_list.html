@@ -1,0 +1,9 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-6xl px-4 py-8">
+  <div class="mb-6 flex items-center justify-between"><div><a href="{% url 'dashboard' %}" class="text-sm font-bold text-red-700">← Dashboard</a><h1 class="text-3xl font-black">Staff Accounts</h1></div><a href="{% url 'staff_create' %}" class="rounded-lg bg-red-700 px-4 py-3 font-bold text-white">+ Add Staff</a></div>
+  <div class="overflow-x-auto rounded-xl border bg-white"><table class="w-full text-left text-sm"><thead class="bg-slate-50"><tr><th class="p-3">Username</th><th>Role</th><th>House</th><th>Phone</th><th>Status</th><th class="p-3">Actions</th></tr></thead><tbody>
+  {% for staff in staff %}<tr class="border-t"><td class="p-3 font-bold">{{ staff.username }}</td><td>{{ staff.get_role_display }}</td><td>{{ staff.assigned_house.name|default:"All houses" }}</td><td>{{ staff.phone_number|default:"-" }}</td><td>{% if staff.is_active %}Active{% else %}Inactive{% endif %}</td><td class="p-3"><a href="{% url 'staff_edit' staff.id %}" class="mr-3 font-bold text-blue-700">Edit</a><a href="{% url 'staff_delete' staff.id %}" class="font-bold text-red-600">Delete</a></td></tr>{% empty %}<tr><td colspan="6" class="p-8 text-center text-slate-500">No staff accounts.</td></tr>{% endfor %}
+  </tbody></table></div>
+</main>
+{% endblock %}

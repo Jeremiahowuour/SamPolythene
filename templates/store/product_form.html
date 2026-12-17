@@ -1,0 +1,27 @@
+{% extends "store/base.html" %}
+{% load static %}
+{% block content %}
+<main class="mx-auto max-w-3xl px-4 py-8">
+  <a href="{% url 'product_list' %}" class="text-sm font-bold text-red-700">← Back to products</a>
+  <h1 class="mt-2 mb-6 text-3xl font-black">{{ title }}</h1>
+  <form method="post" enctype="multipart/form-data" class="rounded-xl border bg-white p-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="mb-4 rounded bg-red-50 p-3 text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+    {% if product %}
+    <div class="mb-5 flex items-center gap-4 rounded-lg bg-slate-50 p-3">
+      <img src="{{ product.display_image_url }}" alt="{{ product.name }}" class="h-24 w-24 rounded bg-white object-contain p-1">
+      <p class="text-sm text-slate-600">Current product image. Choose a new image below to replace it.</p>
+    </div>
+    {% endif %}
+    <div class="grid gap-4 md:grid-cols-2">
+      {% for field in form %}
+      <label class="block text-sm font-bold {% if field.name == 'image' %}md:col-span-2{% endif %}">
+        {{ field.label }}{% if field.name == 'image' %} (required){% endif %} {{ field }}
+        {% if field.errors %}<span class="mt-1 block text-xs font-normal text-red-600">{{ field.errors|striptags }}</span>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="mt-6 flex gap-3"><button class="rounded-lg bg-red-700 px-5 py-3 font-bold text-white">Save Product</button><a href="{% url 'product_list' %}" class="rounded-lg border px-5 py-3 font-bold">Cancel</a></div>
+  </form>
+</main>
+{% endblock %}

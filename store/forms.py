@@ -1,0 +1,85 @@
+from django import forms
+
+from .models import Category, House, Product
+
+
+class StorefrontFilterForm(forms.Form):
+    house = forms.ChoiceField(required=False)
+    category = forms.ModelChoiceField(
+        required=False,
+        queryset=Category.objects.none(),
+        empty_label='All categories',
+    )
+    q = forms.CharField(required=False, max_length=100, label='Search')
+    min_price = forms.DecimalField(required=False, min_value=0, decimal_places=2)
+    max_price = forms.DecimalField(required=False, min_value=0, decimal_places=2)
+    availability = forms.ChoiceField(
+        required=False,
+        choices=[
+            ('', 'All availability'),
+            ('in_stock', 'In stock'),
+            ('out_of_stock', 'Out of stock'),
+        ],
+    )
+    sort_by = forms.ChoiceField(
+        required=False,
+        choices=[
+            ('name', 'Recommended'),
+            ('price_low', 'Price: low to high'),
+            ('price_high', 'Price: high to low'),
+            ('name_az', 'Name: A to Z'),
+        ],
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['q'].widget.attrs.update({'placeholder': 'Name or product code'})
+        self.fields['min_price'].widget.attrs.update({'placeholder': 'Min', 'class': 'w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-red-700 focus:outline-none'})
+        self.fields['max_price'].widget.attrs.update({'placeholder': 'Max', 'class': 'w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm focus:border-red-700 focus:outline-none'})
+        self.fields['house'].choices = [('', 'Both houses')] + list(
+            House.objects.values_list('code', 'name')
+        )
+        all_categories = list(Category.objects.select_related('parent'))
+        categories_by_id = {category.pk: category for category in all_categories}
+        category_ids = set(
+            Product.objects.filter(is_active=True).values_list('category_id', flat=True)
+        )
+        for category_id in tuple(category_ids):
+            category = categories_by_id.get(category_id)
+            while category and category.parent_id:
+                category_ids.add(category.parent_id)
+                category = categories_by_id.get(category.parent_id)
+        self.fields['category'].queryset = Category.objects.filter(
+            pk__in=category_ids
+        ).order_by('display_order', 'name')
+        for field in self.fields.values():
+            field.widget.attrs.setdefault('class', 'w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm focus:border-red-700 focus:outline-none')
+
+    def clean(self):
+        cleaned = super().clean()
+        minimum = cleaned.get('min_price')
+        maximum = cleaned.get('max_price')
+        if minimum is not None and maximum is not None and minimum > maximum:
+            raise forms.ValidationError('The minimum price must not exceed the maximum price.')
+        return cleaned
+
+
+class ProductForm(forms.ModelForm):
+    class Meta:
+        model = Product
+        fields = [
+            'house', 'category', 'sku', 'name', 'unit_label', 'image',
+            'buying_price', 'selling_price', 'current_stock',
+            'reorder_level', 'is_active',
+        ]
+
+    def __init__(self, *args, allowed_house=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if allowed_house:
+            self.fields['house'].queryset = type(allowed_house).objects.filter(pk=allowed_house.pk)
+            self.fields['house'].initial = allowed_house
+        for field in self.fields.values():
+            field.widget.attrs.setdefault('class', 'mt-1 w-full rounded border px-3 py-2')
+        self.fields['image'].required = not bool(self.instance and self.instance.image)
+        self.fields['image'].widget.attrs.update({'accept': 'image/*'})
+

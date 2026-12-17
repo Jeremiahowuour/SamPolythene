@@ -1,0 +1,33 @@
+{% extends "store/base.html" %}
+{% load static %}
+{% block content %}
+<main class="mx-auto max-w-7xl px-4 py-8">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div><a href="{% url 'dashboard' %}" class="text-sm font-bold text-red-700">← Dashboard</a><h1 class="text-3xl font-black">Product Management</h1></div>
+    <a href="{% url 'product_create' %}" class="rounded-lg bg-red-700 px-4 py-3 font-bold text-white">+ Add Product</a>
+  </div>
+  <form method="get" class="mb-4 flex flex-wrap gap-2">
+    <input name="q" value="{{ search }}" placeholder="Search name or SKU" class="flex-1 rounded border px-3 py-2">
+    {% if user.is_owner %}
+    <select name="house" class="rounded border px-3 py-2"><option value="">All houses</option>{% for house in houses %}<option value="{{ house.code }}" {% if house_filter == house.code %}selected{% endif %}>{{ house.name }}</option>{% endfor %}</select>
+    {% endif %}
+    <button class="rounded bg-slate-900 px-4 py-2 font-bold text-white">Search</button>
+  </form>
+  <div class="overflow-x-auto rounded-xl border bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50"><tr><th class="p-3">Product</th><th>House</th><th>SKU</th><th>Buying</th><th>Selling</th><th>Stock</th><th>Status</th><th class="p-3">Actions</th></tr></thead>
+      <tbody>
+      {% for product in products %}
+      <tr class="border-t">
+        <td class="p-3"><div class="flex items-center gap-3"><img src="{{ product.display_image_url }}" alt="{{ product.name }}" class="h-14 w-14 rounded bg-slate-50 object-contain p-1"><span class="font-bold">{{ product.name }}<br><span class="font-normal text-slate-500">{{ product.unit_label }}</span></span></div></td>
+        <td>{{ product.house.name }}</td><td>{{ product.sku }}</td>
+        <td>KES {{ product.buying_price }}</td><td>KES {{ product.selling_price }}</td><td>{{ product.current_stock }}</td>
+        <td>{% if product.is_active %}<span class="font-semibold text-red-700">Active</span>{% else %}<span class="text-stone-500">Inactive</span>{% endif %}</td>
+        <td class="p-3"><div class="flex gap-3"><a href="{% url 'product_edit' product.id %}" class="font-bold text-blue-700">Edit</a><a href="{% url 'product_delete' product.id %}" class="font-bold text-red-600">Delete</a></div></td>
+      </tr>
+      {% empty %}<tr><td colspan="8" class="p-8 text-center text-slate-500">No products found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+{% endblock %}

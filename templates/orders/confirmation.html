@@ -1,0 +1,18 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-3xl px-4 py-10">
+  <div class="rounded-xl border bg-white p-6">
+    <p class="text-sm font-bold text-red-700">ORDER {{ master.master_order_number }}</p>
+    <h1 class="mt-2 text-3xl font-black">Thank you, {{ master.customer_name }}</h1>
+    <p class="mt-2 text-slate-600">Status: <strong>{{ master.get_payment_status_display }}</strong></p>
+    <div class="mt-6 grid gap-3">
+      {% for house_order in master.house_orders.all %}
+      <a href="{% url 'receipt' house_order.house_receipt_number %}" class="flex items-center justify-between rounded-lg border p-4 hover:border-red-500">
+        <span><strong>{{ house_order.house_receipt_number }}</strong><br><small>{{ house_order.house.name }}</small></span>
+        <span>KES {{ house_order.house_revenue }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+{% endblock %}

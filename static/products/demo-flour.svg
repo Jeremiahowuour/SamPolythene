@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+  <rect width="640" height="440" rx="28" fill="#fff7ed"/>
+  <ellipse cx="320" cy="390" rx="148" ry="18" fill="#fed7aa"/>
+  <path d="M218 84h204l24 36-16 239H210l-16-239z" fill="#fff" stroke="#d6b98c" stroke-width="8"/>
+  <path d="M218 84h204l8 36H202z" fill="#fde68a"/>
+  <rect x="220" y="152" width="200" height="132" rx="12" fill="#b45309"/>
+  <text x="320" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#fff">WHEAT</text>
+  <text x="320" y="240" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#fff">FLOUR</text>
+  <path d="M286 263q34-37 68 0" fill="none" stroke="#fde68a" stroke-width="9"/>
+  <text x="320" y="324" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#475569">2 kg PACKET</text>
+</svg>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{ house_order.house_receipt_number }}</title>
+<style>
+@page { size: 80mm auto; margin: 2mm; }
+body { width:72mm; margin:0 auto; font-family:monospace; font-size:12px; color:#000; }
+.center{text-align:center}.bold{font-weight:bold}.line{border-top:1px dashed #000;margin:5px 0}
+table{width:100%;border-collapse:collapse}td{padding:2px 0}th{text-align:left;border-bottom:1px solid #000}
+.right{text-align:right}
+@media screen { body{border:1px solid #ddd;padding:4mm} }
+</style>
+</head>
+<body>
+<div class="center bold" style="font-size:16px">SAM POLYTHENE</div>
+<div class="center bold">{{ house_order.house.name }}</div>
+<div class="center">{{ house_order.house.location_note }}</div>
+<div class="center">Main Highway, Opp. Bus Park, Sare-Awendo</div>
+<div class="center">Tel: 0714 382 801</div>
+<div class="line"></div>
+<div><strong>Receipt:</strong> {{ house_order.house_receipt_number }}</div>
+<div><strong>Master:</strong> {{ house_order.master_order.master_order_number }}</div>
+<div>{{ house_order.master_order.created_at|date:"Y-m-d H:i" }}</div>
+<div><strong>Customer:</strong> {{ house_order.master_order.customer_name }}</div>
+<div><strong>Phone:</strong> {{ house_order.master_order.customer_phone }}</div>
+<div><strong>Fulfillment:</strong> {{ house_order.master_order.get_fulfillment_zone_display }}</div>
+<div class="line"></div>
+<table>
+<thead><tr><th>Item</th><th>Qty</th><th class="right">Price</th><th class="right">Total</th></tr></thead>
+<tbody>{% for item in house_order.items.all %}<tr><td>{{ item.product.name|truncatechars:18 }}</td><td>{{ item.quantity }}</td><td class="right">{{ item.unit_selling_price }}</td><td class="right">{{ item.line_total }}</td></tr>{% endfor %}</tbody>
+</table>
+<div class="line"></div>
+<div class="right bold" style="font-size:14px">HOUSE TOTAL: KES {{ house_order.house_revenue }}</div>
+<div><strong>Payment:</strong> {{ house_order.master_order.get_payment_method_display }}</div>
+{% if house_order.master_order.mpesa_receipt %}<div><strong>M-Pesa code:</strong> {{ house_order.master_order.mpesa_receipt }}</div>{% endif %}
+<div><strong>Status:</strong>{% if house_order.paid %} PAID{% else %} PENDING CASH{% endif %}</div>
+<div class="line"></div>
+<div class="center">Goods once sold are not returnable.</div>
+<div class="center bold">Thank you for shopping at Sam Polythene!</div>
+<script>window.print()</script>
+</body>
+</html>

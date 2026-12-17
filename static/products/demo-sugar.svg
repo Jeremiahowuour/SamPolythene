@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+  <rect width="640" height="440" rx="28" fill="#eff6ff"/>
+  <ellipse cx="320" cy="388" rx="148" ry="20" fill="#dbeafe"/>
+  <path d="M225 83h190l27 34-14 239H212l-14-239z" fill="#fff" stroke="#94a3b8" stroke-width="8"/>
+  <path d="M225 83h190l14 34H198z" fill="#dbeafe"/>
+  <rect x="225" y="156" width="190" height="126" rx="12" fill="#0f766e"/>
+  <text x="320" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="29" font-weight="700" fill="#fff">SUGAR</text>
+  <text x="320" y="248" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" fill="#ccfbf1">PURE WHITE</text>
+  <text x="320" y="322" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#334155">2 kg PACKET</text>
+</svg>

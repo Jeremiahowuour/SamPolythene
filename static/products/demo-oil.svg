@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+  <rect width="640" height="440" rx="28" fill="#fefce8"/>
+  <ellipse cx="320" cy="389" rx="135" ry="19" fill="#fde68a"/>
+  <path d="M265 89h91v52l41 36v188q0 18-20 18H239q-20 0-20-18V177l46-36z" fill="#facc15" stroke="#a16207" stroke-width="9"/>
+  <path d="M276 91h70v37h-70z" fill="#eab308"/>
+  <path d="M292 76h39v19h-39z" fill="#854d0e"/>
+  <rect x="237" y="210" width="166" height="111" rx="14" fill="#fff"/>
+  <text x="320" y="251" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#854d0e">COOKING</text>
+  <text x="320" y="286" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#854d0e">OIL</text>
+  <text x="320" y="356" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#422006">20 L JERRYCAN</text>
+</svg>

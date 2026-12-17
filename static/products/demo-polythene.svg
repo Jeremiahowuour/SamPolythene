@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+  <rect width="640" height="440" rx="28" fill="#ecfdf5"/>
+  <ellipse cx="320" cy="382" rx="150" ry="22" fill="#bbf7d0"/>
+  <path d="M205 167h230l-17 194H222z" fill="#fff" fill-opacity=".72" stroke="#0f766e" stroke-width="9"/>
+  <path d="M251 169v-47q0-42 69-42t69 42v47" fill="none" stroke="#0f766e" stroke-width="15"/>
+  <rect x="236" y="220" width="168" height="90" rx="13" fill="#059669"/>
+  <text x="320" y="258" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#fff">POLY</text>
+  <text x="320" y="287" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" fill="#d1fae5">BAG PACK</text>
+  <text x="320" y="398" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#334155">RETAIL PACK</text>
+</svg>

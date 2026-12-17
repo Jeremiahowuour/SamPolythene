@@ -1,0 +1,62 @@
+{% extends "store/base.html" %}
+{% load static %}
+{% block title %}Checkout | Sam Polythene{% endblock %}
+{% block content %}
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+  <a href="{% url 'cart' %}" class="text-sm font-bold text-red-800">← Back to basket</a>
+  <div class="mb-7 mt-2"><p class="text-xs font-black uppercase tracking-[.18em] text-red-800">Almost there</p><h1 class="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Checkout</h1><p class="mt-2 text-sm text-stone-600">Tell us how to reach you and how you would like to receive your order.</p></div>
+  <form method="post" class="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
+    {% csrf_token %}
+    <div class="space-y-5">
+      <section class="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+        <div class="mb-4 flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-red-50 text-sm font-black text-red-800">1</span><div><h2 class="font-black">Your details</h2><p class="text-xs text-stone-500">We use these to prepare and confirm your order.</p></div></div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block text-sm font-bold text-stone-700">Full name<input name="customer_name" required autocomplete="name" class="mt-1.5 w-full rounded-xl border border-stone-200 px-3 py-3 font-normal focus:border-red-700 focus:outline-none"></label>
+          <label class="block text-sm font-bold text-stone-700">Phone number<input name="customer_phone" required autocomplete="tel" inputmode="tel" placeholder="07XX XXX XXX" class="mt-1.5 w-full rounded-xl border border-stone-200 px-3 py-3 font-normal focus:border-red-700 focus:outline-none"><span class="mt-1 block text-xs font-normal text-stone-500">Use the M-Pesa number for an STK payment.</span></label>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+        <div class="mb-4 flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-red-50 text-sm font-black text-red-800">2</span><div><h2 class="font-black">How should we get it to you?</h2><p class="text-xs text-stone-500">Select collection or delivery for your order.</p></div></div>
+        <div class="grid gap-2 sm:grid-cols-3">
+          <label class="cursor-pointer rounded-xl border border-stone-200 p-3 transition has-[:checked]:border-red-700 has-[:checked]:bg-red-50">
+            <span class="flex items-center gap-2"><input type="radio" name="fulfillment_zone" value="PICKUP" checked class="accent-red-700"><strong class="text-sm">Pickup</strong></span>
+            <span class="mt-2 block pl-6 text-xs leading-5 text-stone-500">Collect from Sare-Awendo.</span>
+          </label>
+          <label class="cursor-pointer rounded-xl border border-stone-200 p-3 transition has-[:checked]:border-red-700 has-[:checked]:bg-red-50">
+            <span class="flex items-center gap-2"><input type="radio" name="fulfillment_zone" value="AWENDO_LOCAL" class="accent-red-700"><strong class="text-sm">Awendo delivery</strong></span>
+            <span class="mt-2 block pl-6 text-xs leading-5 text-stone-500">Local boda or van delivery.</span>
+          </label>
+          <label class="cursor-pointer rounded-xl border border-stone-200 p-3 transition has-[:checked]:border-red-700 has-[:checked]:bg-red-50">
+            <span class="flex items-center gap-2"><input type="radio" name="fulfillment_zone" value="OUTSIDE_AWENDO" class="accent-red-700"><strong class="text-sm">Outside Awendo</strong></span>
+            <span class="mt-2 block pl-6 text-xs leading-5 text-stone-500">Shuttle or parcel dispatch.</span>
+          </label>
+        </div>
+        <label class="mt-4 block text-sm font-bold text-stone-700">Address, landmark, stage or shuttle details<textarea name="delivery_notes" rows="3" placeholder="Add directions or delivery instructions" class="mt-1.5 w-full rounded-xl border border-stone-200 px-3 py-3 font-normal focus:border-red-700 focus:outline-none"></textarea></label>
+        <p class="mt-2 text-xs text-stone-500">We will confirm delivery arrangements with you before dispatch.</p>
+      </section>
+
+      <section class="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+        <div class="mb-4 flex items-center gap-3"><span class="grid h-9 w-9 place-items-center rounded-full bg-red-50 text-sm font-black text-red-800">3</span><div><h2 class="font-black">Payment method</h2><p class="text-xs text-stone-500">Choose how you would like to pay.</p></div></div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-stone-200 p-4 has-[:checked]:border-red-700 has-[:checked]:bg-red-50"><input type="radio" name="payment_method" value="MPESA_STK" checked class="accent-red-700"><span><strong class="block text-sm">M-Pesa STK Push</strong><small class="text-xs text-stone-500">Receive a secure payment prompt.</small></span></label>
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-stone-200 p-4 has-[:checked]:border-red-700 has-[:checked]:bg-red-50"><input type="radio" name="payment_method" value="CASH" class="accent-red-700"><span><strong class="block text-sm">Cash</strong><small class="text-xs text-stone-500">Pay at collection or as arranged.</small></span></label>
+        </div>
+      </section>
+    </div>
+    <aside class="h-fit rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:sticky lg:top-24">
+      <h2 class="mb-1 text-lg font-black">Order summary</h2><p class="mb-4 text-xs text-stone-500">Your basket, split by house when prepared.</p>
+      {% for item in items %}
+      <div class="mb-3 flex items-center gap-3 text-sm">
+        <img src="{{ item.product.display_image_url }}" alt="{{ item.product.name }}" class="h-14 w-14 rounded-xl bg-[#f7f7f2] object-contain p-1">
+        <span class="min-w-0 flex-1"><small class="block text-[10px] font-bold uppercase tracking-wide text-red-700">{{ item.product.house.name|cut:" House" }}</small><strong class="block truncate text-xs">{{ item.quantity }} × {{ item.product.name }}</strong></span><span class="shrink-0 text-xs font-bold">KES {{ item.line_total }}</span>
+      </div>
+      {% endfor %}
+      <div class="my-4 border-t border-dashed border-stone-300"></div>
+      <div class="flex items-center justify-between"><span class="font-bold">Total</span><strong class="text-xl font-black text-stone-950">KES {{ total }}</strong></div>
+      <p class="mt-2 text-xs leading-5 text-stone-500">Delivery arrangements are confirmed separately; no delivery fee is included here.</p>
+      <button class="mt-5 w-full rounded-xl bg-red-700 px-4 py-3.5 font-black text-white transition hover:bg-red-800">Place order</button>
+    </aside>
+  </form>
+</main>
+{% endblock %}

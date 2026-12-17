@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+  <rect width="640" height="440" rx="28" fill="#fff7ed"/>
+  <ellipse cx="320" cy="385" rx="200" ry="24" fill="#fed7aa"/>
+  <path d="M135 190 190 115h260l55 75v164H135z" fill="#f5deb3" stroke="#a16207" stroke-width="9"/>
+  <path d="M135 190h370v54H135z" fill="#b91c1c"/>
+  <text x="320" y="226" text-anchor="middle" font-family="Arial,sans-serif" font-size="31" font-weight="700" fill="#fff">MARA SUGAR</text>
+  <text x="320" y="295" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#78350f">WHOLESALE BALE</text>
+  <text x="320" y="337" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#78350f">12 x 2 kg PACKETS</text>
+</svg>

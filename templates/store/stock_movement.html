@@ -1,0 +1,19 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-6xl px-4 py-8">
+  <h1 class="mb-6 text-3xl font-black">{{ house.name }} Stock Ledger</h1>
+  <form method="post" class="mb-6 grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-5">
+    {% csrf_token %}
+    <select name="product" required class="rounded border px-3 py-2">{% for product in products %}<option value="{{ product.id }}">{{ product.name }} ({{ product.current_stock }})</option>{% endfor %}</select>
+    <select name="movement_type" class="rounded border px-3 py-2"><option value="STOCK_IN">Stock In</option><option value="MANUAL_OUT">Manual Out / Write-off</option><option value="ADJUSTMENT">Physical count</option></select>
+    <input name="quantity" type="number" min="1" required placeholder="Quantity" class="rounded border px-3 py-2">
+    <input name="reference_note" placeholder="Reference note" class="rounded border px-3 py-2">
+    <button class="rounded bg-red-700 px-4 py-2 font-bold text-white">Record</button>
+  </form>
+  <div class="overflow-x-auto rounded-xl border bg-white">
+    <table class="w-full text-left text-sm"><thead class="bg-slate-50"><tr><th class="p-3">Date</th><th>Product</th><th>Type</th><th>Quantity</th><th>Reference</th><th>Recorded by</th></tr></thead><tbody>
+    {% for movement in movements %}<tr class="border-t"><td class="p-3">{{ movement.created_at|date:"Y-m-d H:i" }}</td><td>{{ movement.product.name }}</td><td>{{ movement.get_movement_type_display }}</td><td>{{ movement.quantity }}</td><td>{{ movement.reference_note }}</td><td>{{ movement.recorded_by.username }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</main>
+{% endblock %}

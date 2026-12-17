@@ -1,0 +1,14 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-xl px-4 py-8">
+  <a href="{% url 'staff_list' %}" class="text-sm font-bold text-red-700">← Back to staff</a>
+  <h1 class="mt-2 mb-6 text-3xl font-black">{{ title }}</h1>
+  <form method="post" class="rounded-xl border bg-white p-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="mb-4 rounded bg-red-50 p-3 text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}<label class="mb-4 block text-sm font-bold">{{ field.label }} {{ field }}{% if field.errors %}<span class="block text-xs text-red-600">{{ field.errors|striptags }}</span>{% endif %}</label>{% endfor %}
+    {% if staff %}<p class="mb-4 text-xs text-slate-500">Leave password blank to keep the current password.</p>{% else %}<p class="mb-4 text-xs text-slate-500">Set a starting password for the account.</p>{% endif %}
+    <div class="flex gap-3"><button class="rounded-lg bg-red-700 px-5 py-3 font-bold text-white">Save Staff</button><a href="{% url 'staff_list' %}" class="rounded-lg border px-5 py-3 font-bold">Cancel</a></div>
+  </form>
+</main>
+{% endblock %}
