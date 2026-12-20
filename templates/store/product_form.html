@@ -17,6 +17,7 @@
       {% for field in form %}
       <label class="block text-sm font-bold {% if field.name == 'image' %}md:col-span-2{% endif %}">
         {{ field.label }}{% if field.name == 'image' %} (required){% endif %} {{ field }}
+        {% if field.help_text %}<span class="mt-1 block text-xs font-normal text-stone-500">{{ field.help_text }}</span>{% endif %}
         {% if field.errors %}<span class="mt-1 block text-xs font-normal text-red-600">{{ field.errors|striptags }}</span>{% endif %}
       </label>
       {% endfor %}

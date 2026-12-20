@@ -66,6 +66,27 @@ class HouseOrderItem(models.Model):
     line_profit = models.DecimalField(max_digits=14, decimal_places=2)
 
 
+class CustomerComplaint(models.Model):
+    class Status(models.TextChoices):
+        OPEN = 'OPEN', 'Open'
+        IN_PROGRESS = 'IN_PROGRESS', 'In progress'
+        RESOLVED = 'RESOLVED', 'Resolved'
+
+    master_order = models.ForeignKey(
+        MasterOrder, on_delete=models.CASCADE, related_name='complaints'
+    )
+    message = models.TextField(max_length=2000)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['status', 'created_at']
+
+    def __str__(self):
+        return f'{self.master_order.master_order_number}: {self.get_status_display()}'
+
+
 class MpesaLog(models.Model):
     master_order = models.ForeignKey(MasterOrder, null=True, blank=True, on_delete=models.SET_NULL)
     checkout_request_id = models.CharField(max_length=100, blank=True)

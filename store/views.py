@@ -1,18 +1,20 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import F, Q, Sum
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 from accounts.models import AuditLog
 from inventory.models import StockMovement
-from orders.models import HouseOrder
+from orders.models import CustomerComplaint, HouseOrder
 
 from .models import Category, House, Product
-from .forms import ProductForm, StorefrontFilterForm
+from .forms import CategoryForm, ProductForm, StorefrontFilterForm
 from accounts.forms import StaffForm
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
@@ -24,7 +26,7 @@ def storefront(request):
     products = Product.objects.filter(is_active=True).select_related('house', 'category')
     products = _apply_catalog_filters(products, filters)
     banner_categories = _categories_with_active_products(
-        Category.objects.filter(parent__isnull=True, show_on_homepage=True)
+        Category.objects.filter(show_on_homepage=True)
     )
     cart = request.session.get('cart', {})
     return render(request, 'store/storefront.html', {
@@ -37,23 +39,11 @@ def storefront(request):
     })
 
 
-def _category_tree_ids(category):
-    category_ids = [category.pk]
-    frontier = [category.pk]
-    while frontier:
-        frontier = list(Category.objects.filter(parent_id__in=frontier).values_list('id', flat=True))
-        category_ids.extend(frontier)
-    return category_ids
-
-
 def _categories_with_active_products(categories):
     active_category_ids = set(
         Product.objects.filter(is_active=True).values_list('category_id', flat=True)
     )
-    return [
-        category for category in categories
-        if active_category_ids.intersection(_category_tree_ids(category))
-    ]
+    return [category for category in categories if category.pk in active_category_ids]
 
 
 def _apply_catalog_filters(products, filters):
@@ -64,7 +54,7 @@ def _apply_catalog_filters(products, filters):
     if data['house']:
         products = products.filter(house__code=data['house'])
     if data['category']:
-        products = products.filter(category_id__in=_category_tree_ids(data['category']))
+        products = products.filter(category=data['category'])
     if data['q']:
         products = products.filter(Q(name__icontains=data['q']) | Q(sku__icontains=data['q']))
     if data['min_price'] is not None:
@@ -114,24 +104,18 @@ def category_detail(request, slug):
     filters = StorefrontFilterForm(request.GET or None)
     products = Product.objects.filter(
         is_active=True,
-        category_id__in=_category_tree_ids(category),
+        category=category,
     ).select_related('house', 'category')
     products = _apply_category_page_filters(products, filters)
-    breadcrumbs = []
-    ancestor = category
-    while ancestor:
-        breadcrumbs.append(ancestor)
-        ancestor = ancestor.parent
-    breadcrumbs.reverse()
     return render(request, 'store/category_detail.html', {
         'category': category,
         'filters': filters,
         'products': products,
         'filter_count': products.count(),
-        'root_categories': _categories_with_active_products(
-            Category.objects.filter(parent__isnull=True).prefetch_related('children')
+        'categories': _categories_with_active_products(
+            Category.objects.all()
         ),
-        'breadcrumbs': breadcrumbs,
+        'breadcrumbs': [category],
     })
 
 
@@ -209,51 +193,201 @@ def dashboard(request):
         house = House.objects.filter(code=house_filter).first()
     today = timezone.localdate()
     house_orders = HouseOrder.objects.filter(paid=True).select_related('house', 'master_order')
+    pending_orders = HouseOrder.objects.filter(
+        fulfillment_status=HouseOrder.FulfillmentStatus.NEW
+    ).select_related('house', 'master_order')
     if house:
         house_orders = house_orders.filter(house=house)
+        pending_orders = pending_orders.filter(house=house)
     today_orders = house_orders.filter(paid_at__date=today)
     today_sales = today_orders.aggregate(value=Sum('house_revenue'))['value'] or Decimal('0')
-    today_profit = today_orders.aggregate(value=Sum('house_profit'))['value'] or Decimal('0')
-    month_profit = house_orders.filter(paid_at__year=today.year, paid_at__month=today.month).aggregate(
-        value=Sum('house_profit')
-    )['value'] or Decimal('0')
+    month_orders = house_orders.filter(paid_at__year=today.year, paid_at__month=today.month)
+    month_sales = month_orders.aggregate(value=Sum('house_revenue'))['value'] or Decimal('0')
+    today_profit = None
+    month_profit = None
+    if request.user.is_owner():
+        today_profit = today_orders.aggregate(value=Sum('house_profit'))['value'] or Decimal('0')
+        month_profit = month_orders.aggregate(value=Sum('house_profit'))['value'] or Decimal('0')
     stock_movements = StockMovement.objects.select_related('house', 'product', 'recorded_by')
     if house:
         stock_movements = stock_movements.filter(house=house)
     low_stock = Product.objects.filter(is_active=True, current_stock__lte=F('reorder_level'))
     if house:
         low_stock = low_stock.filter(house=house)
+    complaints = _dashboard_complaints(house)
+    expiring_soon = _expiry_products(today + timedelta(days=4), today + timedelta(days=7), house)
+    expiring_urgent = _expiry_products(today, today + timedelta(days=3), house)
+    expired_products = _expired_products(today, house)
+    available_stock = None
+    if request.user.is_owner():
+        stock_products = Product.objects.all()
+        if house:
+            stock_products = stock_products.filter(house=house)
+        available_stock = stock_products.aggregate(value=Sum('current_stock'))['value'] or 0
+    notification_context = {
+        'pending_orders': pending_orders.order_by('master_order__created_at', 'pk')[:50],
+        'customer_complaints': complaints[:30],
+    }
     return render(request, 'store/dashboard.html', {
         'house': house,
         'houses': House.objects.all(),
         'house_filter': house_filter,
         'today_sales': today_sales,
+        'month_sales': month_sales,
         'today_profit': today_profit,
         'month_profit': month_profit,
         'house_orders': house_orders[:30],
+        **notification_context,
+        'notification_context': notification_context,
+        'expiring_soon_count': expiring_soon.count(),
+        'expiring_urgent_count': expiring_urgent.count(),
+        'expired_count': expired_products.count(),
+        'available_stock': available_stock,
         'stock_movements': stock_movements[:30],
         'low_stock': low_stock,
         'audit_logs': AuditLog.objects.select_related('user', 'house')[:30],
     })
 
 
+def _dashboard_complaints(house):
+    complaints = CustomerComplaint.objects.filter(
+        status__in=[CustomerComplaint.Status.OPEN, CustomerComplaint.Status.IN_PROGRESS]
+    ).select_related('master_order')
+    if house:
+        complaints = complaints.filter(
+            master_order__house_orders__house=house
+        ).distinct()
+    return complaints.order_by('created_at')
+
+
+def _expiry_products(start_date, end_date, house=None):
+    products = Product.objects.filter(
+        current_stock__gt=0,
+        expiry_date__range=(start_date, end_date),
+    ).select_related('house', 'category')
+    if house:
+        products = products.filter(house=house)
+    return products
+
+
+def _expired_products(today, house=None):
+    products = Product.objects.filter(
+        current_stock__gt=0,
+        expiry_date__lt=today,
+    ).select_related('house', 'category')
+    if house:
+        products = products.filter(house=house)
+    return products
+
+
+@login_required
+def dashboard_notifications(request):
+    house = get_access_house(request.user)
+    house_filter = request.GET.get('house') if request.user.is_owner() else None
+    if house_filter in ('SUPERMARKET', 'WHOLESALE'):
+        house = House.objects.filter(code=house_filter).first()
+    pending_orders = HouseOrder.objects.filter(
+        fulfillment_status=HouseOrder.FulfillmentStatus.NEW
+    ).select_related('house', 'master_order').order_by('master_order__created_at', 'pk')
+    if house:
+        pending_orders = pending_orders.filter(house=house)
+    customer_complaints = _dashboard_complaints(house)
+    context = {
+        'pending_orders': pending_orders[:50],
+        'customer_complaints': customer_complaints[:30],
+    }
+    return JsonResponse({
+        'html': render_to_string(
+            'store/partials/dashboard_notifications.html',
+            context,
+            request=request,
+        ),
+    })
+
+
+@login_required
+def expiry_list(request):
+    today = timezone.localdate()
+    house = get_access_house(request.user)
+    if request.user.is_owner():
+        house_code = request.GET.get('house')
+        if house_code in ('SUPERMARKET', 'WHOLESALE'):
+            house = House.objects.filter(code=house_code).first()
+    expiry_filter = request.GET.get('period', 'urgent')
+    if expiry_filter == 'week':
+        products = _expiry_products(
+            today + timedelta(days=4), today + timedelta(days=7), house
+        )
+        title = 'Products expiring in 4–7 days'
+    elif expiry_filter == 'expired':
+        products = _expired_products(today, house)
+        title = 'Expired products still in stock'
+    else:
+        expiry_filter = 'urgent'
+        products = _expiry_products(today, today + timedelta(days=3), house)
+        title = 'Products expiring within 3 days'
+    return render(request, 'store/expiry_list.html', {
+        'products': products.order_by('expiry_date', 'name'),
+        'title': title,
+        'expiry_filter': expiry_filter,
+        'house': house,
+        'today': today,
+    })
+
+
+@login_required
+def owner_administration(request):
+    if not request.user.is_owner():
+        return HttpResponseForbidden()
+    return render(request, 'store/owner_administration.html', {
+        'category_count': Category.objects.count(),
+        'product_count': Product.objects.count(),
+        'staff_count': get_user_model().objects.exclude(role='OWNER').count(),
+        'house_count': House.objects.count(),
+    })
+
+
 @login_required
 def stock_movement(request):
-    house = get_access_house(request.user)
-    if house is None:
-        house_id = request.GET.get('house')
-        house = House.objects.filter(code=house_id).first() if house_id else None
+    if request.user.is_owner():
+        house_code = (
+            request.POST.get('house') if request.method == 'POST'
+            else request.GET.get('house')
+        )
+        house = House.objects.filter(code=house_code).first() if house_code else None
+        if not house:
+            return render(request, 'store/stock_movement.html', {
+                'houses': House.objects.all(),
+                'selection_error': (
+                    'Choose a valid house to manage its stock.'
+                    if house_code else ''
+                ),
+            })
+    else:
+        house = request.user.assigned_house
     if not house:
-        return HttpResponseForbidden('Select an assigned house.')
+        return HttpResponseForbidden(
+            'This staff account has no assigned house. Ask the owner to assign one.'
+        )
     if not request.user.can_access_house(house):
         return HttpResponseForbidden()
     if request.method == 'POST':
         product = get_object_or_404(Product, id=request.POST.get('product'), house=house)
         movement_type = request.POST.get('movement_type')
-        quantity = int(request.POST.get('quantity', 0))
+        try:
+            quantity = int(request.POST.get('quantity', ''))
+        except (TypeError, ValueError):
+            quantity = 0
+        if movement_type not in {'STOCK_IN', 'MANUAL_OUT', 'ADJUSTMENT'} or quantity <= 0:
+            return render(request, 'store/stock_movement.html', {
+                'house': house,
+                'products': Product.objects.filter(house=house),
+                'movements': StockMovement.objects.filter(house=house).select_related(
+                    'product', 'recorded_by'
+                )[:30],
+                'error': 'Choose a movement type and enter a quantity greater than zero.',
+            }, status=400)
         reference_note = request.POST.get('reference_note', '')
-        if quantity == 0:
-            return redirect('stock_movement')
         old_stock = product.current_stock
         if movement_type == 'STOCK_IN':
             ledger_quantity = abs(quantity)
@@ -274,11 +408,87 @@ def stock_movement(request):
             user=request.user, house=house, action='Stock adjustment',
             old_value=str(old_stock), new_value=str(product.current_stock),
         )
+        if request.user.is_owner():
+            return redirect(f'{request.path}?house={house.code}')
         return redirect('stock_movement')
     return render(request, 'store/stock_movement.html', {
         'house': house,
         'products': Product.objects.filter(house=house),
         'movements': StockMovement.objects.filter(house=house).select_related('product', 'recorded_by')[:30],
+    })
+
+
+@login_required
+def category_list(request):
+    if not request.user.is_owner():
+        return HttpResponseForbidden()
+    return render(request, 'store/category_list.html', {
+        'categories': Category.objects.all(),
+    })
+
+
+@login_required
+def category_create(request):
+    if not request.user.is_owner():
+        return HttpResponseForbidden()
+    if request.method == 'POST':
+        form = CategoryForm(request.POST, request.FILES)
+        if form.is_valid():
+            category = form.save()
+            AuditLog.objects.create(
+                user=request.user, action='Category created',
+                new_value=category.name,
+            )
+            return redirect('category_list')
+    else:
+        form = CategoryForm()
+    return render(request, 'store/category_form.html', {
+        'form': form, 'title': 'Add category',
+    })
+
+
+@login_required
+def category_edit(request, category_id):
+    if not request.user.is_owner():
+        return HttpResponseForbidden()
+    category = get_object_or_404(Category, pk=category_id)
+    if request.method == 'POST':
+        old_name = category.name
+        form = CategoryForm(request.POST, request.FILES, instance=category)
+        if form.is_valid():
+            updated = form.save()
+            AuditLog.objects.create(
+                user=request.user, action='Category updated',
+                old_value=old_name, new_value=updated.name,
+            )
+            return redirect('category_list')
+    else:
+        form = CategoryForm(instance=category)
+    return render(request, 'store/category_form.html', {
+        'form': form, 'title': f'Edit {category.name}', 'category': category,
+    })
+
+
+@login_required
+def category_delete(request, category_id):
+    if not request.user.is_owner():
+        return HttpResponseForbidden()
+    category = get_object_or_404(Category, pk=category_id)
+    if request.method == 'POST':
+        name = category.name
+        try:
+            category.delete()
+        except ProtectedError:
+            return render(request, 'store/category_confirm_delete.html', {
+                'category': category,
+                'error': 'This category has products assigned to it. Move those products to another category before deleting it.',
+            })
+        AuditLog.objects.create(
+            user=request.user, action='Category deleted', old_value=name,
+        )
+        return redirect('category_list')
+    return render(request, 'store/category_confirm_delete.html', {
+        'category': category,
     })
 
 
@@ -319,7 +529,9 @@ def product_list(request):
 def product_create(request):
     house = get_access_house(request.user)
     if request.method == 'POST':
-        form = ProductForm(request.POST, request.FILES, allowed_house=house)
+        form = ProductForm(
+            request.POST, request.FILES, allowed_house=house,
+        )
         if form.is_valid():
             product = form.save(commit=False)
             if house and product.house_id != house.id:
@@ -331,7 +543,9 @@ def product_create(request):
             )
             return redirect('product_list')
     else:
-        form = ProductForm(allowed_house=house)
+        form = ProductForm(
+            allowed_house=house,
+        )
         if house:
             form.initial['house'] = house
     return render(request, 'store/product_form.html', {
@@ -350,7 +564,9 @@ def product_edit(request, product_id):
         f'sell={product.selling_price}|stock={product.current_stock}|active={product.is_active}'
     )
     if request.method == 'POST':
-        form = ProductForm(request.POST, request.FILES, instance=product, allowed_house=house)
+        form = ProductForm(
+            request.POST, request.FILES, instance=product, allowed_house=house,
+        )
         if form.is_valid():
             updated = form.save(commit=False)
             if house and updated.house_id != house.id:
@@ -366,7 +582,9 @@ def product_edit(request, product_id):
             )
             return redirect('product_list')
     else:
-        form = ProductForm(instance=product, allowed_house=house)
+        form = ProductForm(
+            instance=product, allowed_house=house,
+        )
     return render(request, 'store/product_form.html', {
         'form': form, 'title': f'Edit {product.name}', 'product': product,
     })

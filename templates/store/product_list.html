@@ -15,17 +15,17 @@
   </form>
   <div class="overflow-x-auto rounded-xl border bg-white">
     <table class="w-full text-left text-sm">
-      <thead class="bg-slate-50"><tr><th class="p-3">Product</th><th>House</th><th>SKU</th><th>Buying</th><th>Selling</th><th>Stock</th><th>Status</th><th class="p-3">Actions</th></tr></thead>
+      <thead class="bg-slate-50"><tr><th class="p-3">Product</th><th>House</th><th>SKU</th><th>Buying</th><th>Selling</th><th>Stock</th><th>Expiry</th><th>Status</th><th class="p-3">Actions</th></tr></thead>
       <tbody>
       {% for product in products %}
       <tr class="border-t">
         <td class="p-3"><div class="flex items-center gap-3"><img src="{{ product.display_image_url }}" alt="{{ product.name }}" class="h-14 w-14 rounded bg-slate-50 object-contain p-1"><span class="font-bold">{{ product.name }}<br><span class="font-normal text-slate-500">{{ product.unit_label }}</span></span></div></td>
         <td>{{ product.house.name }}</td><td>{{ product.sku }}</td>
-        <td>KES {{ product.buying_price }}</td><td>KES {{ product.selling_price }}</td><td>{{ product.current_stock }}</td>
+        <td>KES {{ product.buying_price }}</td><td>KES {{ product.selling_price }}</td><td>{{ product.current_stock }}</td><td>{{ product.expiry_date|date:"Y-m-d"|default:"Not set" }}</td>
         <td>{% if product.is_active %}<span class="font-semibold text-red-700">Active</span>{% else %}<span class="text-stone-500">Inactive</span>{% endif %}</td>
         <td class="p-3"><div class="flex gap-3"><a href="{% url 'product_edit' product.id %}" class="font-bold text-blue-700">Edit</a><a href="{% url 'product_delete' product.id %}" class="font-bold text-red-600">Delete</a></div></td>
       </tr>
-      {% empty %}<tr><td colspan="8" class="p-8 text-center text-slate-500">No products found.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="9" class="p-8 text-center text-slate-500">No products found.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

@@ -13,6 +13,21 @@
       </a>
       {% endfor %}
     </div>
+    <section class="mt-8 border-t pt-6">
+      <h2 class="text-xl font-black">Need help with a delay?</h2>
+      {% if complaint_submitted %}
+      <p role="status" class="mt-3 rounded-lg bg-green-50 p-4 text-sm text-green-800">Your complaint has been sent to the shop team. They will review it as soon as possible.</p>
+      {% else %}
+      <p class="mt-2 text-sm text-slate-600">Tell us what is taking too long. Enter the phone number used for this order so we can verify it.</p>
+      <form method="post" action="{% url 'create_order_complaint' master.master_order_number %}" class="mt-4 space-y-3">
+        {% csrf_token %}
+        {% if complaint_form.non_field_errors %}<p role="alert" class="rounded bg-red-50 p-3 text-sm text-red-700">{{ complaint_form.non_field_errors|striptags }}</p>{% endif %}
+        <label class="block text-sm font-bold">{{ complaint_form.customer_phone.label }}{{ complaint_form.customer_phone }}{% if complaint_form.customer_phone.errors %}<span role="alert" class="mt-1 block text-xs font-normal text-red-700">{{ complaint_form.customer_phone.errors|striptags }}</span>{% endif %}</label>
+        <label class="block text-sm font-bold">{{ complaint_form.message.label }}{{ complaint_form.message }}{% if complaint_form.message.errors %}<span role="alert" class="mt-1 block text-xs font-normal text-red-700">{{ complaint_form.message.errors|striptags }}</span>{% endif %}</label>
+        <button class="rounded-lg bg-red-700 px-5 py-3 font-bold text-white hover:bg-red-800">Send complaint</button>
+      </form>
+      {% endif %}
+    </section>
   </div>
 </main>
 {% endblock %}

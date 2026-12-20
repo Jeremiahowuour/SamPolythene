@@ -1,0 +1,24 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-6xl px-4 py-8">
+  <div class="mb-6">
+    <a href="{% url 'dashboard' %}" class="text-sm font-bold text-red-700">← Executive Dashboard</a>
+    <p class="mt-3 text-sm font-bold uppercase tracking-wide text-red-700">Owner tools</p>
+    <h1 class="text-3xl font-black">Owner Administration</h1>
+    <p class="mt-2 max-w-2xl text-slate-600">Manage the shop from this dashboard. These controls replace the Django administration links.</p>
+  </div>
+  <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <article class="rounded-xl border bg-white p-5"><p class="text-sm text-slate-600">Categories</p><strong class="text-3xl">{{ category_count }}</strong></article>
+    <article class="rounded-xl border bg-white p-5"><p class="text-sm text-slate-600">Products</p><strong class="text-3xl">{{ product_count }}</strong></article>
+    <article class="rounded-xl border bg-white p-5"><p class="text-sm text-slate-600">Staff accounts</p><strong class="text-3xl">{{ staff_count }}</strong></article>
+    <article class="rounded-xl border bg-white p-5"><p class="text-sm text-slate-600">Houses</p><strong class="text-3xl">{{ house_count }}</strong></article>
+  </div>
+  <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <a href="{% url 'category_list' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Categories</h2><p class="mt-2 text-sm text-slate-600">Add, edit, and remove categories, descriptions, and homepage banners.</p></a>
+    <a href="{% url 'product_list' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Products and prices</h2><p class="mt-2 text-sm text-slate-600">Manage product details, photos, categories, prices, and availability.</p></a>
+    <a href="{% url 'staff_list' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Staff accounts</h2><p class="mt-2 text-sm text-slate-600">Create accounts, set assigned houses, update roles, and disable or remove staff.</p></a>
+    <a href="{% url 'stock_movement' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Stock management</h2><p class="mt-2 text-sm text-slate-600">Choose a house and record stock movements in its ledger.</p></a>
+    <a href="{% url 'dashboard' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Sales and audit overview</h2><p class="mt-2 text-sm text-slate-600">Review revenue, stock alerts, orders, and staff activity.</p></a>
+  </section>
+</main>
+{% endblock %}

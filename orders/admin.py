@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import HouseOrder, HouseOrderItem, MasterOrder, MpesaLog
+from .models import CustomerComplaint, HouseOrder, HouseOrderItem, MasterOrder, MpesaLog
 
 
 class HouseOrderItemInline(admin.TabularInline):
@@ -25,3 +25,11 @@ class HouseOrderAdmin(admin.ModelAdmin):
 @admin.register(MpesaLog)
 class MpesaLogAdmin(admin.ModelAdmin):
     list_display = ('created_at', 'master_order', 'receipt_number', 'checkout_request_id')
+
+
+@admin.register(CustomerComplaint)
+class CustomerComplaintAdmin(admin.ModelAdmin):
+    list_display = ('master_order', 'status', 'created_at', 'resolved_at')
+    list_filter = ('status', 'created_at')
+    search_fields = ('master_order__master_order_number', 'master_order__customer_name', 'message')
+    readonly_fields = ('master_order', 'message', 'created_at')

@@ -1,0 +1,101 @@
+{% extends "store/base.html" %}
+{% load static %}
+{% block external_scripts %}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pos.css' %}">
+<script src="{% static 'js/pos.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<main class="pos-page mx-auto max-w-7xl px-4 py-8">
+  {% if not house %}
+  <section class="pos-house-picker mx-auto max-w-xl rounded-xl border bg-white p-6">
+    <a href="{% url 'dashboard' %}" class="text-sm font-bold text-red-700">← Dashboard</a>
+    <h1 class="mt-3 text-2xl font-black">Choose a house to start selling</h1>
+    <p class="mt-2 mb-4 text-sm text-slate-600">Sales are recorded against the selected house and its stock.</p>
+    {% if selection_error %}<p role="alert" class="mb-3 rounded bg-red-50 p-3 text-sm text-red-700">{{ selection_error }}</p>{% endif %}
+    <form method="get" class="flex flex-col gap-3 sm:flex-row">
+      <label class="sr-only" for="pos-house">House</label>
+      <select id="pos-house" name="house" required class="min-w-0 flex-1 rounded border px-3 py-2">
+        <option value="">Select a house</option>
+        {% for option in houses %}<option value="{{ option.code }}">{{ option.name }}</option>{% endfor %}
+      </select>
+      <button class="rounded bg-red-700 px-4 py-2 font-bold text-white">Start Sale</button>
+    </form>
+  </section>
+  {% else %}
+  <div class="pos-header mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div><a href="{% url 'dashboard' %}" class="text-sm font-bold text-red-700">← Dashboard</a><p class="mt-2 text-sm font-bold text-red-700">{{ house.name }}</p><h1 class="text-3xl font-black">Counter Sale</h1></div>
+    {% if user.is_owner %}<a href="{% url 'pos' %}" class="rounded-lg border px-4 py-2 font-bold">Change house</a>{% endif %}
+  </article>
+  <p class="pos-notice mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-900">Counter sales are saved directly to this shop system. Internet access is not required when this app is running on the shop's local server and your device is connected to its local network.</p>
+  {% if error %}<p role="alert" class="pos-error mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>{% endif %}
+  <div class="pos-layout grid items-start gap-6 lg:grid-cols-5">
+    <section class="pos-panel rounded-xl border bg-white p-5 lg:col-span-3">
+      <h2 class="mb-4 text-xl font-black">Add products</h2>
+      <label class="pos-search-label" for="pos-search">Find a product</label>
+      <div class="pos-search-wrap">
+        <input id="pos-search" type="search" autocomplete="off" placeholder="Search product name, SKU, or unit..." aria-describedby="pos-search-count">
+        <span class="pos-search-icon" aria-hidden="true">⌕</span>
+      </div>
+      <p id="pos-search-count" class="pos-search-count" role="status" aria-live="polite">{{ products|length }} products available</p>
+      <div class="pos-products mt-5 divide-y" id="pos-products">
+        {% for product in products %}
+        <article class="pos-product" data-pos-product data-search="{{ product.name }} {{ product.sku }} {{ product.unit_label }}">
+          <img src="{{ product.display_image_url }}" alt="" class="h-12 w-12 rounded-lg bg-slate-50 object-contain p-1">
+          <div class="pos-product-info">
+            <p class="pos-product-name">{{ product.name }}</p>
+            <p class="pos-product-meta">{{ product.sku }} · {{ product.unit_label }}</p>
+            <p class="pos-product-stock {% if product.current_stock == 0 %}is-out-of-stock{% endif %}">{% if product.current_stock %}{{ product.current_stock }} in stock{% else %}Out of stock{% endif %}</p>
+          </div>
+          <div class="pos-product-buy">
+            <strong class="pos-product-price">KES {{ product.selling_price }}</strong>
+            <form method="post" class="pos-product-add">
+              {% csrf_token %}
+              {% if user.is_owner %}<input type="hidden" name="house" value="{{ house.code }}">{% endif %}
+              <input type="hidden" name="action" value="add">
+              <input type="hidden" name="product" value="{{ product.pk }}">
+              <label class="sr-only" for="add-quantity-{{ product.pk }}">Quantity of {{ product.name }}</label>
+              <input id="add-quantity-{{ product.pk }}" name="quantity" type="number" min="1" max="{{ product.current_stock }}" value="1" required {% if not product.current_stock %}disabled{% endif %}>
+              <button {% if not product.current_stock %}disabled{% endif %}>Add</button>
+            </form>
+          </div>
+        </article>
+        {% empty %}<p class="pos-empty-products">No active products are assigned to this house yet.</p>{% endfor %}
+      </div>
+      {% if products %}<p id="pos-no-results" class="pos-empty-products" hidden>No products match your search. Try another name, SKU, or unit.</p>{% endif %}
+    </section>
+    <section class="pos-panel pos-basket rounded-xl border bg-white p-5 lg:col-span-2">
+      <h2 class="mb-4 text-xl font-black">Sale basket</h2>
+      {% for item in cart_items %}
+      <div class="pos-basket-item border-t py-4 first:border-t-0">
+        <div class="pos-basket-row flex justify-between gap-3"><div class="min-w-0"><p class="font-bold">{{ item.product.name }}</p><p class="text-sm text-slate-600">KES {{ item.product.selling_price }} each</p></div><strong class="whitespace-nowrap">KES {{ item.line_total }}</strong></div>
+        <div class="pos-basket-actions mt-3 flex flex-wrap items-center gap-2">
+          <form method="post" class="flex items-center gap-2">
+            {% csrf_token %}{% if user.is_owner %}<input type="hidden" name="house" value="{{ house.code }}">{% endif %}
+            <input type="hidden" name="action" value="update"><input type="hidden" name="product" value="{{ item.product.pk }}">
+            <label class="sr-only" for="quantity-{{ item.product.pk }}">Quantity for {{ item.product.name }}</label>
+            <input id="quantity-{{ item.product.pk }}" name="quantity" type="number" min="1" max="{{ item.product.current_stock }}" value="{{ item.quantity }}" required class="w-24 rounded border px-2 py-1.5">
+            <button class="rounded border px-3 py-1.5 text-sm font-bold">Update</button>
+          </form>
+          <form method="post">
+            {% csrf_token %}{% if user.is_owner %}<input type="hidden" name="house" value="{{ house.code }}">{% endif %}
+            <input type="hidden" name="action" value="remove"><input type="hidden" name="product" value="{{ item.product.pk }}">
+            <button class="rounded px-2 py-1.5 text-sm font-bold text-red-700">Remove</button>
+          </form>
+        </div>
+      </div>
+      {% empty %}<p class="border-t py-5 text-sm text-slate-500">No products in this sale yet.</p>{% endfor %}
+      <div class="pos-total mt-3 flex justify-between border-t pt-4 text-lg font-black"><span>Total</span><span>KES {{ total }}</span></div>
+      <form method="post" class="mt-4">
+        {% csrf_token %}{% if user.is_owner %}<input type="hidden" name="house" value="{{ house.code }}">{% endif %}
+        <input type="hidden" name="action" value="complete">
+        <label for="customer-name" class="mb-2 block text-sm font-bold">Customer name <span class="font-normal text-slate-500">(optional)</span></label>
+        <input id="customer-name" name="customer_name" maxlength="150" placeholder="Walk-in customer" class="mb-3 w-full rounded-lg border px-3 py-2.5">
+        <button class="w-full rounded-lg bg-red-700 px-5 py-3 font-bold text-white">Complete Cash Sale</button>
+        <p class="mt-2 text-center text-xs text-slate-500">Completing the sale records payment and reduces stock immediately.</p>
+      </form>
+    </section>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

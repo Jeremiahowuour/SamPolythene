@@ -39,16 +39,9 @@ class StorefrontFilterForm(forms.Form):
         self.fields['house'].choices = [('', 'Both houses')] + list(
             House.objects.values_list('code', 'name')
         )
-        all_categories = list(Category.objects.select_related('parent'))
-        categories_by_id = {category.pk: category for category in all_categories}
         category_ids = set(
             Product.objects.filter(is_active=True).values_list('category_id', flat=True)
         )
-        for category_id in tuple(category_ids):
-            category = categories_by_id.get(category_id)
-            while category and category.parent_id:
-                category_ids.add(category.parent_id)
-                category = categories_by_id.get(category.parent_id)
         self.fields['category'].queryset = Category.objects.filter(
             pk__in=category_ids
         ).order_by('display_order', 'name')
@@ -69,7 +62,7 @@ class ProductForm(forms.ModelForm):
         model = Product
         fields = [
             'house', 'category', 'sku', 'name', 'unit_label', 'image',
-            'buying_price', 'selling_price', 'current_stock',
+            'buying_price', 'selling_price', 'current_stock', 'expiry_date',
             'reorder_level', 'is_active',
         ]
 
@@ -80,6 +73,33 @@ class ProductForm(forms.ModelForm):
             self.fields['house'].initial = allowed_house
         for field in self.fields.values():
             field.widget.attrs.setdefault('class', 'mt-1 w-full rounded border px-3 py-2')
+        self.fields['expiry_date'].widget = forms.DateInput(
+            attrs={'type': 'date', 'class': 'mt-1 w-full rounded border px-3 py-2'}
+        )
+        self.fields['expiry_date'].help_text = (
+            'Optional. Set the expiry date for the currently recorded stock.'
+        )
         self.fields['image'].required = not bool(self.instance and self.instance.image)
         self.fields['image'].widget.attrs.update({'accept': 'image/*'})
+
+
+class CategoryForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = [
+            'name', 'slug', 'description', 'banner_image',
+            'display_order', 'show_on_homepage',
+        ]
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 3}),
+            'banner_image': forms.ClearableFileInput(attrs={'accept': 'image/*'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault(
+                'class', 'mt-1 w-full rounded-lg border border-stone-300 px-3 py-2'
+            )
+        self.fields['show_on_homepage'].widget.attrs['class'] = 'h-4 w-4'
 

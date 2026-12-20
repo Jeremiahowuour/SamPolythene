@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 
 from store.models import Category, House, Product
 
@@ -8,6 +9,29 @@ class Command(BaseCommand):
     help = 'Create the two houses, demo staff accounts, categories, and products'
 
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError('seed_demo is only available when DEBUG=True.')
+
+        User = get_user_model()
+        owner = User.objects.filter(username='owner').first()
+        if owner is None:
+            raise CommandError(
+                'Create the owner first with "python manage.py createsuperuser --username owner", '
+                'then run seed_demo. The command never assigns default passwords.'
+            )
+
+        owner.role = 'OWNER'
+        owner.is_staff = False
+        owner.is_superuser = False
+        owner.is_active = True
+        if owner.check_password('owner123'):
+            owner.set_unusable_password()
+            self.stdout.write(self.style.WARNING(
+                'The old demo owner password was disabled. Set a new password with '
+                '"python manage.py changepassword owner".'
+            ))
+        owner.save()
+
         supermarket, _ = House.objects.get_or_create(
             code='SUPERMARKET',
             defaults={
@@ -24,22 +48,14 @@ class Command(BaseCommand):
                 'location_note': 'Wholesale Depot Loading Bay',
             },
         )
-        User = get_user_model()
-        owner, _ = User.objects.get_or_create(username='owner', defaults={'role': 'OWNER'})
-        owner.role = 'OWNER'
-        owner.is_staff = True
-        owner.is_superuser = True
-        owner.is_active = True
-        owner.set_password('owner123')
-        owner.save()
         for username, role, house in [
             ('supermarket_head', 'SUPERMARKET_HEAD', supermarket),
             ('wholesale_head', 'WHOLESALE_HEAD', wholesale),
         ]:
             user, created = User.objects.get_or_create(username=username, defaults={'role': role, 'assigned_house': house})
-            if created:
-                user.set_password('staff123')
-                user.save()
+            if created or user.check_password('staff123'):
+                user.set_unusable_password()
+                user.save(update_fields=['password'])
 
         groceries, _ = Category.objects.get_or_create(
             slug='groceries',
@@ -54,16 +70,12 @@ class Command(BaseCommand):
             groceries.save(update_fields=['description'])
         sugar, _ = Category.objects.get_or_create(
             slug='sugar',
-            defaults={'name': 'Sugar', 'parent': groceries, 'description': 'Sugar in retail packs and wholesale bales.'},
+            defaults={'name': 'Sugar', 'description': 'Sugar in retail packs and wholesale bales.'},
         )
-        sugar.parent = groceries
-        sugar.save(update_fields=['parent'])
         flour, _ = Category.objects.get_or_create(
             slug='flour',
-            defaults={'name': 'Flour', 'parent': groceries, 'description': 'Flour and baking essentials.'},
+            defaults={'name': 'Flour', 'description': 'Flour and baking essentials.'},
         )
-        flour.parent = groceries
-        flour.save(update_fields=['parent'])
         cooking_oil, _ = Category.objects.get_or_create(
             slug='cooking-oil',
             defaults={

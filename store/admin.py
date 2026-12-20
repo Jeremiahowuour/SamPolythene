@@ -10,14 +10,14 @@ class HouseAdmin(admin.ModelAdmin):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'parent', 'slug', 'display_order', 'show_on_homepage')
-    list_filter = ('show_on_homepage', 'parent')
+    list_display = ('name', 'slug', 'display_order', 'show_on_homepage')
+    list_filter = ('show_on_homepage',)
     search_fields = ('name', 'slug', 'description')
     prepopulated_fields = {'slug': ('name',)}
-    fields = ('name', 'slug', 'description', 'banner_image', 'parent', 'display_order', 'show_on_homepage')
+    fields = ('name', 'slug', 'description', 'banner_image', 'display_order', 'show_on_homepage')
 
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('name', 'house', 'sku', 'selling_price', 'current_stock', 'is_active')
+    list_display = ('name', 'house', 'sku', 'selling_price', 'current_stock', 'expiry_date', 'is_active')
     list_filter = ('house', 'is_active')

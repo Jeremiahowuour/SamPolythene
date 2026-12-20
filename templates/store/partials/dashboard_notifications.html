@@ -1,0 +1,63 @@
+<div id="dashboard-notification-content" data-refresh-url="{% url 'dashboard_notifications' %}{% if house_filter %}?house={{ house_filter|urlencode }}{% endif %}">
+  <section class="rounded-xl border bg-white">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+      <h2 class="font-black">Orders awaiting approval <span class="ml-1 rounded-full bg-red-100 px-2 py-1 text-xs text-red-800">{{ pending_orders|length }}</span></h2>
+      <span class="text-xs text-stone-500">Updates automatically</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[760px] text-left text-sm">
+        <thead class="bg-stone-50"><tr><th class="p-3">Order / Receipt</th><th>Customer</th><th>House</th><th>Total</th><th>Payment</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for order in pending_orders %}
+          <tr class="border-t">
+            <td class="p-3"><strong>{{ order.house_receipt_number }}</strong><br><span class="text-xs text-stone-500">{{ order.master_order.master_order_number }} · {{ order.master_order.created_at|date:"M j, H:i" }}</span></td>
+            <td>{{ order.master_order.customer_name }}<br><span class="text-xs text-stone-500">{{ order.master_order.customer_phone }}</span></td>
+            <td>{{ order.house.name }}</td>
+            <td>KES {{ order.house_revenue }}</td>
+            <td>{{ order.master_order.get_payment_method_display }}<br>
+              {% if order.paid %}<span class="text-xs font-bold text-green-700">Paid</span>
+              {% elif order.master_order.payment_method == 'CASH' %}<span class="text-xs font-bold text-amber-700">Cash not confirmed</span>
+              {% else %}<span class="text-xs font-bold text-amber-700">Awaiting M-Pesa confirmation</span>{% endif %}
+            </td>
+            <td class="p-3">
+              {% if order.paid or order.master_order.payment_method == 'CASH' %}
+              <form method="post" action="{% url 'accept_house_order' order.house_receipt_number %}">
+                {% csrf_token %}
+                <button class="whitespace-nowrap rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white">{% if order.paid %}Accept order{% else %}Confirm cash &amp; accept{% endif %}</button>
+              </form>
+              {% else %}<span class="text-xs text-stone-500">Waiting for payment</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="p-5 text-center text-sm text-stone-500">No orders are awaiting approval.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-5 rounded-xl border bg-white">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+      <h2 class="font-black">Customer complaints <span class="ml-1 rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-900">{{ customer_complaints|length }}</span></h2>
+    </div>
+    <div class="divide-y">
+      {% for complaint in customer_complaints %}
+      <article class="p-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="font-bold">{{ complaint.master_order.master_order_number }} · {{ complaint.master_order.customer_name }}</p>
+            <p class="mt-1 whitespace-pre-line text-sm text-stone-700">{{ complaint.message }}</p>
+            <p class="mt-2 text-xs text-stone-500">{{ complaint.created_at|date:"M j, Y H:i" }} · {{ complaint.get_status_display }}</p>
+          </div>
+          <form method="post" action="{% url 'resolve_complaint' complaint.pk %}">
+            {% csrf_token %}
+            <button class="rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold hover:border-red-700 hover:text-red-700">Mark resolved</button>
+          </form>
+        </div>
+      </article>
+      {% empty %}
+      <p class="p-4 text-sm text-stone-500">No open customer complaints.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>

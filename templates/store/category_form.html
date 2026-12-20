@@ -1,0 +1,20 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-2xl px-4 py-8">
+  <a href="{% url 'category_list' %}" class="text-sm font-bold text-red-700">← Back to categories</a>
+  <h1 class="mt-2 mb-6 text-3xl font-black">{{ title }}</h1>
+  <form method="post" enctype="multipart/form-data" class="rounded-xl border bg-white p-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div role="alert" class="mb-4 rounded bg-red-50 p-3 text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+      <label class="mb-4 block text-sm font-bold">
+        {{ field.label }}
+        {{ field }}
+        {% if field.help_text %}<span class="mt-1 block text-xs font-normal text-slate-500">{{ field.help_text }}</span>{% endif %}
+        {% if field.errors %}<span role="alert" class="block text-xs text-red-700">{{ field.errors|striptags }}</span>{% endif %}
+      </label>
+    {% endfor %}
+    <div class="flex flex-wrap gap-3"><button class="rounded-lg bg-red-700 px-5 py-3 font-bold text-white">Save Category</button><a href="{% url 'category_list' %}" class="rounded-lg border px-5 py-3 font-bold">Cancel</a></div>
+  </form>
+</main>
+{% endblock %}

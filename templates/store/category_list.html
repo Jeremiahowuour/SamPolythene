@@ -1,0 +1,24 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-6xl px-4 py-8">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div><a href="{% url 'owner_administration' %}" class="text-sm font-bold text-red-700">← Owner Administration</a><h1 class="text-3xl font-black">Category Management</h1></div>
+    <a href="{% url 'category_create' %}" class="rounded-lg bg-red-700 px-4 py-3 font-bold text-white">+ Add Category</a>
+  </div>
+  <div class="overflow-x-auto rounded-xl border bg-white">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-50"><tr><th class="p-3">Category</th><th>Homepage</th><th>Order</th><th class="p-3">Actions</th></tr></thead>
+      <tbody>
+      {% for category in categories %}
+      <tr class="border-t">
+        <td class="p-3 font-bold">{{ category.name }}</td>
+        <td>{% if category.show_on_homepage %}Shown{% else %}Hidden{% endif %}</td>
+        <td>{{ category.display_order }}</td>
+        <td class="p-3"><div class="flex gap-3"><a href="{% url 'category_edit' category.pk %}" class="font-bold text-blue-700">Edit</a><a href="{% url 'category_delete' category.pk %}" class="font-bold text-red-700">Delete</a></div></td>
+      </tr>
+      {% empty %}<tr><td colspan="4" class="p-8 text-center text-slate-500">No categories yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+{% endblock %}

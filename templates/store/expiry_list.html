@@ -1,0 +1,30 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-7xl px-4 py-8">
+  <div class="mb-6">
+    <a href="{% url 'dashboard' %}" class="text-sm font-bold text-red-700">← Dashboard</a>
+    <h1 class="mt-2 text-3xl font-black">{{ title }}</h1>
+    <p class="mt-2 text-sm text-stone-600">Showing products with stock remaining. Update expiry dates from Edit Product.</p>
+  </div>
+  <nav aria-label="Expiry filters" class="mb-5 flex flex-wrap gap-2">
+    <a href="{% url 'expiry_list' %}?period=week{% if house %}&house={{ house.code }}{% endif %}" class="rounded-lg border px-3 py-2 text-sm font-bold {% if expiry_filter == 'week' %}border-amber-500 bg-amber-50{% endif %}">4–7 days</a>
+    <a href="{% url 'expiry_list' %}?period=urgent{% if house %}&house={{ house.code }}{% endif %}" class="rounded-lg border px-3 py-2 text-sm font-bold {% if expiry_filter == 'urgent' %}border-orange-500 bg-orange-50{% endif %}">Within 3 days</a>
+    <a href="{% url 'expiry_list' %}?period=expired{% if house %}&house={{ house.code }}{% endif %}" class="rounded-lg border px-3 py-2 text-sm font-bold {% if expiry_filter == 'expired' %}border-red-500 bg-red-50{% endif %}">Expired</a>
+  </nav>
+  <div class="overflow-x-auto rounded-xl border bg-white">
+    <table class="w-full min-w-[720px] text-left text-sm">
+      <thead class="bg-stone-50"><tr><th class="p-3">Product</th><th>SKU</th><th>House</th><th>Category</th><th>Stock remaining</th><th>Expiry date</th><th class="p-3">Action</th></tr></thead>
+      <tbody>
+      {% for product in products %}
+      <tr class="border-t">
+        <td class="p-3 font-bold">{{ product.name }}<span class="block text-xs font-normal text-stone-500">{{ product.unit_label }}</span></td>
+        <td>{{ product.sku }}</td><td>{{ product.house.name }}</td><td>{{ product.category.name }}</td><td>{{ product.current_stock }}</td>
+        <td class="{% if product.expiry_date < today %}font-bold text-red-700{% endif %}">{{ product.expiry_date|date:"M j, Y" }}</td>
+        <td class="p-3"><a href="{% url 'product_edit' product.pk %}" class="font-bold text-red-700">Edit product</a></td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="p-8 text-center text-stone-500">No products in this expiry range with stock remaining.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+{% endblock %}

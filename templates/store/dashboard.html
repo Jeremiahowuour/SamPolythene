@@ -1,4 +1,5 @@
 {% extends "store/base.html" %}
+{% load static %}
 {% block content %}
 <main class="mx-auto max-w-7xl px-4 py-8">
   <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -10,25 +11,36 @@
     {% endif %}
   </div>
   <div class="mb-6 flex flex-wrap gap-3">
+    <a href="{% url 'pos' %}{% if house %}?house={{ house.code }}{% endif %}" class="rounded-lg bg-red-700 px-5 py-2 font-bold text-white">Sell</a>
     <a href="{% url 'product_list' %}" class="rounded-lg bg-red-700 px-4 py-2 font-bold text-white">Manage Products</a>
-    <a href="{% url 'stock_movement' %}" class="rounded-lg border border-red-700 px-4 py-2 font-bold text-red-700">Manage Stock</a>
+    <a href="{% url 'stock_movement' %}{% if house %}?house={{ house.code }}{% endif %}" class="rounded-lg border border-red-700 px-4 py-2 font-bold text-red-700">Manage Stock</a>
     {% if user.is_owner %}
     <a href="{% url 'staff_list' %}" class="rounded-lg border border-slate-700 px-4 py-2 font-bold text-slate-700">Manage Staff</a>
-    <a href="{% url 'admin:store_category_changelist' %}" class="rounded-lg border border-red-700 px-4 py-2 font-bold text-red-700">Manage Categories</a>
-    <a href="/admin/" class="rounded-lg bg-slate-900 px-4 py-2 font-bold text-white">Owner Administration</a>
+    <a href="{% url 'category_list' %}" class="rounded-lg border border-red-700 px-4 py-2 font-bold text-red-700">Manage Categories</a>
+    <a href="{% url 'owner_administration' %}" class="rounded-lg bg-slate-900 px-4 py-2 font-bold text-white">Owner Administration</a>
     {% endif %}
   </div>
-  <div class="grid gap-4 md:grid-cols-3">
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <article class="rounded-xl bg-[#171717] p-5 text-white"><p class="text-sm">Today's Sales</p><strong class="text-3xl">KES {{ today_sales }}</strong></article>
-    <article class="rounded-xl bg-red-700 p-5 text-white"><p class="text-sm">Today's Profit</p><strong class="text-3xl">KES {{ today_profit }}</strong></article>
-    <article class="rounded-xl border border-stone-200 bg-white p-5 text-stone-900"><p class="text-sm">Monthly Profit</p><strong class="text-3xl">KES {{ month_profit }}</strong></article>
+    <article class="rounded-xl bg-red-700 p-5 text-white"><p class="text-sm">This Month's Sales</p><strong class="text-3xl">KES {{ month_sales }}</strong></article>
+    {% if user.is_owner %}
+    <article class="rounded-xl border border-stone-200 bg-white p-5 text-stone-900"><p class="text-sm">Today's Profit</p><strong class="text-3xl">KES {{ today_profit }}</strong></article>
+    <article class="rounded-xl border border-stone-200 bg-white p-5 text-stone-900"><p class="text-sm">This Month's Profit</p><strong class="text-3xl">KES {{ month_profit }}</strong></article>
+    <a href="{% url 'product_list' %}{% if house %}?house={{ house.code }}{% endif %}" class="rounded-xl border border-stone-200 bg-white p-5 text-stone-900 hover:border-red-700"><p class="text-sm">Available Stock</p><strong class="text-3xl">{{ available_stock }}</strong><span class="mt-1 block text-xs text-stone-500">Units currently on hand · view products</span></a>
+    {% endif %}
+    <a href="{% url 'expiry_list' %}?period=week{% if house %}&house={{ house.code }}{% endif %}" class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-stone-900 hover:border-amber-500"><p class="text-sm">Expiring in 4–7 days</p><strong class="text-3xl">{{ expiring_soon_count }}</strong><span class="mt-1 block text-xs text-stone-600">View products</span></a>
+    <a href="{% url 'expiry_list' %}?period=urgent{% if house %}&house={{ house.code }}{% endif %}" class="rounded-xl border border-orange-200 bg-orange-50 p-5 text-stone-900 hover:border-orange-500"><p class="text-sm">Expiring within 3 days</p><strong class="text-3xl">{{ expiring_urgent_count }}</strong><span class="mt-1 block text-xs text-stone-600">View products</span></a>
+    <a href="{% url 'expiry_list' %}?period=expired{% if house %}&house={{ house.code }}{% endif %}" class="rounded-xl border border-red-200 bg-red-50 p-5 text-stone-900 hover:border-red-500"><p class="text-sm">Expired in stock</p><strong class="text-3xl">{{ expired_count }}</strong><span class="mt-1 block text-xs text-stone-600">View products</span></a>
   </div>
+  <div id="dashboard-live-status" class="mt-5 text-xs text-stone-500" role="status" aria-live="polite">Live order and complaint updates check every 15 seconds.</div>
+  {% include "store/partials/dashboard_notifications.html" %}
+  <script src="{% static 'js/dashboard-notifications.js' %}" defer></script>
   <div class="mt-6 grid gap-6 lg:grid-cols-3">
     <section class="lg:col-span-2 rounded-xl border bg-white">
-      <div class="flex items-center justify-between border-b p-4"><h2 class="font-black">Recent paid orders</h2>{% if house or user.is_owner %}<a href="{% url 'stock_movement' %}" class="text-sm font-bold text-red-700">Stock ledger</a>{% endif %}</div>
+      <div class="flex items-center justify-between border-b p-4"><h2 class="font-black">Recent paid orders</h2>{% if house or user.is_owner %}<a href="{% url 'stock_movement' %}{% if house %}?house={{ house.code }}{% endif %}" class="text-sm font-bold text-red-700">Stock ledger</a>{% endif %}</div>
       <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm"><thead class="bg-slate-50"><tr><th class="p-3">Receipt</th><th>House</th><th>Revenue</th><th>Profit</th><th>Status</th></tr></thead><tbody>
-      {% for order in house_orders %}<tr class="border-t"><td class="p-3 font-bold">{{ order.house_receipt_number }}</td><td>{{ order.house.name }}</td><td>KES {{ order.house_revenue }}</td><td>KES {{ order.house_profit }}</td><td>{% if order.paid %}<span class="font-semibold text-red-700">Paid</span>{% else %}<form method="post" action="{% url 'mark_cash_paid' order.house_receipt_number %}">{% csrf_token %}<button class="font-semibold text-red-700">Mark paid</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="p-5 text-center text-slate-500">No paid orders yet.</td></tr>{% endfor %}
+      <table class="w-full text-left text-sm"><thead class="bg-slate-50"><tr><th class="p-3">Receipt</th><th>House</th><th>Revenue</th>{% if user.is_owner %}<th>Profit</th>{% endif %}<th>Fulfillment</th></tr></thead><tbody>
+      {% for order in house_orders %}<tr class="border-t"><td class="p-3 font-bold">{{ order.house_receipt_number }}</td><td>{{ order.house.name }}</td><td>KES {{ order.house_revenue }}</td>{% if user.is_owner %}<td>KES {{ order.house_profit }}</td>{% endif %}<td>{{ order.get_fulfillment_status_display }}</td></tr>{% empty %}<tr><td colspan="{% if user.is_owner %}5{% else %}4{% endif %}" class="p-5 text-center text-slate-500">No paid orders yet.</td></tr>{% endfor %}
       </tbody></table></div>
     </section>
     <section class="rounded-xl border bg-white p-4">

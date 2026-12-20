@@ -1,4 +1,3 @@
-from django.core.exceptions import ValidationError
 from django.db import models
 from django.templatetags.static import static
 
@@ -22,9 +21,6 @@ class Category(models.Model):
     slug = models.SlugField(unique=True)
     description = models.TextField(blank=True)
     banner_image = models.ImageField(upload_to='category_banners/', blank=True)
-    parent = models.ForeignKey(
-        'self', null=True, blank=True, on_delete=models.SET_NULL, related_name='children'
-    )
     display_order = models.PositiveIntegerField(default=0)
     show_on_homepage = models.BooleanField(default=True)
     house = models.ForeignKey(
@@ -35,19 +31,7 @@ class Category(models.Model):
         ordering = ['display_order', 'name']
 
     def __str__(self):
-        if self.parent_id:
-            return f'{self.parent.name} / {self.name}'
         return self.name
-
-    def clean(self):
-        super().clean()
-        if self.parent_id == self.pk and self.pk:
-            raise ValidationError({'parent': 'A category cannot be its own parent.'})
-        ancestor = self.parent
-        while ancestor:
-            if self.pk and ancestor.pk == self.pk:
-                raise ValidationError({'parent': 'A category cannot be nested under one of its descendants.'})
-            ancestor = ancestor.parent
 
     @property
     def display_banner_url(self):
@@ -72,6 +56,7 @@ class Product(models.Model):
     selling_price = models.DecimalField(max_digits=12, decimal_places=2)
     current_stock = models.PositiveIntegerField(default=0)
     reorder_level = models.PositiveIntegerField(default=5)
+    expiry_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
