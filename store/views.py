@@ -13,8 +13,8 @@ from accounts.models import AuditLog
 from inventory.models import StockMovement
 from orders.models import CustomerComplaint, HouseOrder
 
-from .models import Category, House, Product
-from .forms import CategoryForm, ProductForm, StorefrontFilterForm
+from .models import Category, House, Product, StoreSettings
+from .forms import CategoryForm, ProductForm, StorefrontFilterForm, StoreSettingsForm
 from accounts.forms import StaffForm
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
@@ -25,9 +25,7 @@ def storefront(request):
     filters = StorefrontFilterForm(request.GET or None)
     products = Product.objects.filter(is_active=True).select_related('house', 'category')
     products = _apply_catalog_filters(products, filters)
-    banner_categories = _categories_with_active_products(
-        Category.objects.filter(show_on_homepage=True)
-    )
+    banner_categories = Category.objects.filter(show_on_homepage=True)
     cart = request.session.get('cart', {})
     return render(request, 'store/storefront.html', {
         'products': products,
@@ -36,6 +34,7 @@ def storefront(request):
         'filters': filters,
         'filter_count': products.count(),
         'cart_count': sum(int(quantity) for quantity in cart.values()),
+        'shop_settings': StoreSettings.get_settings(),
     })
 
 
@@ -344,6 +343,29 @@ def owner_administration(request):
         'product_count': Product.objects.count(),
         'staff_count': get_user_model().objects.exclude(role='OWNER').count(),
         'house_count': House.objects.count(),
+    })
+
+
+@login_required
+def store_settings(request):
+    if not request.user.is_owner():
+        return HttpResponseForbidden()
+    settings = StoreSettings.get_settings()
+    if request.method == 'POST':
+        form = StoreSettingsForm(request.POST, request.FILES, instance=settings)
+        if form.is_valid():
+            form.save()
+            AuditLog.objects.create(
+                user=request.user,
+                action='Store settings updated',
+                new_value=settings.shop_name,
+            )
+            return redirect('store_settings')
+    else:
+        form = StoreSettingsForm(instance=settings)
+    return render(request, 'store/store_settings.html', {
+        'form': form,
+        'shop_settings': settings,
     })
 
 

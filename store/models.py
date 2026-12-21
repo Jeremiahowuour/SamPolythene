@@ -16,6 +16,35 @@ class House(models.Model):
         return self.name
 
 
+class StoreSettings(models.Model):
+    shop_name = models.CharField(max_length=150, default='Sam Polythene')
+    primary_phone = models.CharField(max_length=30, default='0714 382 801')
+    secondary_phone = models.CharField(max_length=30, blank=True, default='0742 288 650')
+    contact_email = models.EmailField(blank=True)
+    location = models.CharField(
+        max_length=255,
+        default='Main Highway, opposite the Bus Park, Sare-Awendo, Kenya',
+    )
+    favicon = models.ImageField(upload_to='storefront/', blank=True)
+    hero_background = models.ImageField(upload_to='storefront/', blank=True)
+    promo_image_primary = models.ImageField(upload_to='storefront/', blank=True)
+    promo_image_secondary = models.ImageField(upload_to='storefront/', blank=True)
+    promo_kicker = models.CharField(max_length=80, default='One shop')
+    promo_title = models.CharField(max_length=200, default='Two ways to shop.')
+    promo_description = models.CharField(
+        max_length=255,
+        default='Retail packs to wholesale bales',
+    )
+
+    def __str__(self):
+        return self.shop_name
+
+    @classmethod
+    def get_settings(cls):
+        settings, _ = cls.objects.get_or_create(pk=1)
+        return settings
+
+
 class Category(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(unique=True)

@@ -14,6 +14,7 @@
     <article class="rounded-xl border bg-white p-5"><p class="text-sm text-slate-600">Houses</p><strong class="text-3xl">{{ house_count }}</strong></article>
   </div>
   <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <a href="{% url 'store_settings' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Settings</h2><p class="mt-2 text-sm text-slate-600">Update the shop name, contact details, location, hero background, and promotional panel.</p></a>
     <a href="{% url 'category_list' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Categories</h2><p class="mt-2 text-sm text-slate-600">Add, edit, and remove categories, descriptions, and homepage banners.</p></a>
     <a href="{% url 'product_list' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Products and prices</h2><p class="mt-2 text-sm text-slate-600">Manage product details, photos, categories, prices, and availability.</p></a>
     <a href="{% url 'staff_list' %}" class="rounded-xl border bg-white p-5 hover:border-red-700"><h2 class="font-black">Staff accounts</h2><p class="mt-2 text-sm text-slate-600">Create accounts, set assigned houses, update roles, and disable or remove staff.</p></a>

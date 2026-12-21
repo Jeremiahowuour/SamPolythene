@@ -1,14 +1,14 @@
 {% extends "store/base.html" %}
 {% load static %}
-{% block title %}Shop groceries &amp; wholesale | Sam Polythene{% endblock %}
+{% block title %}Shop groceries &amp; wholesale | {{ shop_settings.shop_name }}{% endblock %}
 {% block content %}
 <main>
-  <section class="relative isolate overflow-hidden bg-[#171717] text-white">
+  <section class="relative isolate overflow-hidden bg-[#171717] text-white"{% if shop_settings.hero_background %} style="background-image: linear-gradient(rgba(23,23,23,.78), rgba(23,23,23,.78)), url('{{ shop_settings.hero_background.url }}'); background-size: cover; background-position: center;"{% endif %}>
     <div class="absolute -right-20 -top-32 -z-10 h-96 w-96 rounded-full bg-red-800/35 blur-3xl"></div>
     <div class="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.1fr_.9fr] lg:py-20">
       <div>
         <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold uppercase tracking-[.16em] text-white/80">
-          <span class="h-2 w-2 rounded-full bg-[#d9b84c]"></span> Sare-Awendo, Kenya
+          <span class="h-2 w-2 rounded-full bg-[#d9b84c]"></span> {{ shop_settings.location }}
         </p>
         <h1 class="max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">Your everyday shop.<br><span class="text-red-400">Your bulk supplier.</span></h1>
         <p class="mt-5 max-w-xl text-base leading-7 text-white/75 sm:text-lg">Find the right products, compare pack sizes, and shop supermarket or wholesale in one place.</p>
@@ -25,12 +25,12 @@
       <div class="relative mx-auto hidden w-full max-w-lg lg:block">
         <div class="absolute inset-3 rotate-3 rounded-[2rem] bg-red-700"></div>
         <div class="relative grid grid-cols-2 gap-3 rounded-[2rem] border border-white/10 bg-white p-4 shadow-2xl">
-          <img src="{% static 'products/demo-sugar.svg' %}" alt="Illustration of a 2 kilogram sugar packet" class="col-span-2 h-48 w-full rounded-2xl bg-blue-50 object-contain p-2">
-          <img src="{% static 'products/demo-oil.svg' %}" alt="Illustration of a 20 litre cooking oil jerrycan" class="h-32 w-full rounded-2xl bg-stone-100 object-contain p-2">
+          {% if shop_settings.promo_image_primary %}<img src="{{ shop_settings.promo_image_primary.url }}" alt="{{ shop_settings.promo_title }}" class="col-span-2 h-48 w-full rounded-2xl bg-blue-50 object-contain p-2">{% else %}<img src="{% static 'products/demo-sugar.svg' %}" alt="Illustration of a 2 kilogram sugar packet" class="col-span-2 h-48 w-full rounded-2xl bg-blue-50 object-contain p-2">{% endif %}
+          {% if shop_settings.promo_image_secondary %}<img src="{{ shop_settings.promo_image_secondary.url }}" alt="{{ shop_settings.promo_title }}" class="h-32 w-full rounded-2xl bg-stone-100 object-contain p-2">{% else %}<img src="{% static 'products/demo-oil.svg' %}" alt="Illustration of a 20 litre cooking oil jerrycan" class="h-32 w-full rounded-2xl bg-stone-100 object-contain p-2">{% endif %}
           <div class="flex flex-col justify-center rounded-2xl bg-stone-100 p-4 text-stone-950">
-            <span class="text-xs font-bold uppercase tracking-widest text-red-700">One shop</span>
-            <strong class="mt-2 text-2xl font-black">Two ways<br>to shop.</strong>
-            <span class="mt-2 text-xs text-stone-600">Retail packs to wholesale bales</span>
+            <span class="text-xs font-bold uppercase tracking-widest text-red-700">{{ shop_settings.promo_kicker }}</span>
+            <strong class="mt-2 text-2xl font-black">{{ shop_settings.promo_title }}</strong>
+            <span class="mt-2 text-xs text-stone-600">{{ shop_settings.promo_description }}</span>
           </div>
         </div>
       </div>
@@ -48,7 +48,7 @@
         {% for category in banner_categories %}
         <a href="{% url 'category_detail' category.slug %}" class="group relative isolate min-h-48 overflow-hidden rounded-2xl bg-[#171717] shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:min-h-56">
           <img src="{{ category.display_banner_url }}" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-105">
-          <div class="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/55 to-black/5 transition group-hover:from-red-950/95 group-hover:via-black/55"></div>
+          <div class="absolute inset-0 -z-10 bg-gradient-to-t from-black/50 via-black/25 to-transparent transition group-hover:from-red-950/50 group-hover:via-black/25"></div>
           <div class="flex min-h-48 flex-col justify-end p-5 sm:min-h-56 sm:p-6">
             <span class="mb-2 w-fit rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.16em] text-white backdrop-blur">Shop category</span>
             <h3 class="text-xl font-black text-white transition group-hover:translate-x-1 sm:text-2xl">{{ category.name }}</h3>

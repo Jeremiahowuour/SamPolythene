@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Category, House, Product
+from .models import Category, House, Product, StoreSettings
 
 
 class StorefrontFilterForm(forms.Form):
@@ -102,4 +102,35 @@ class CategoryForm(forms.ModelForm):
                 'class', 'mt-1 w-full rounded-lg border border-stone-300 px-3 py-2'
             )
         self.fields['show_on_homepage'].widget.attrs['class'] = 'h-4 w-4'
+
+
+class StoreSettingsForm(forms.ModelForm):
+    class Meta:
+        model = StoreSettings
+        fields = [
+            'shop_name', 'primary_phone', 'secondary_phone', 'contact_email',
+            'location', 'favicon', 'hero_background', 'promo_image_primary',
+            'promo_image_secondary', 'promo_kicker', 'promo_title',
+            'promo_description',
+        ]
+        widgets = {
+            'location': forms.TextInput(attrs={'class': 'mt-1 w-full rounded border px-3 py-2'}),
+            'promo_description': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault(
+                'class', 'mt-1 w-full rounded border border-stone-300 px-3 py-2'
+            )
+        self.fields['favicon'].label = 'Favicon image'
+        self.fields['favicon'].help_text = 'Upload a PNG or ICO image for the browser tab.'
+        self.fields['favicon'].widget.attrs['accept'] = (
+            '.png,.ico,image/png,image/x-icon'
+        )
+        for name in (
+            'hero_background', 'promo_image_primary', 'promo_image_secondary',
+        ):
+            self.fields[name].widget.attrs['accept'] = 'image/*'
 

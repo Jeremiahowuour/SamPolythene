@@ -2,7 +2,7 @@
 
 A Django dual-house ecommerce and POS system for Sam Polythene.
 
-The customer storefront is designed for Sam Polythene's Supermarket and Wholesale houses. It supports product search, category browsing, house selection, price and stock-availability filters, sorting, product imagery, a mixed-house basket, and pickup/local/outside-Awendo fulfillment choices. Products are assigned to one flat category; there are no parent-product or parent-category fields. The owner manages categories, products, staff, and stock from the custom dashboard.
+The customer storefront is designed for Sam Polythene's Supermarket and Wholesale houses. It supports product search, category browsing, house selection, price and stock-availability filters, sorting, product imagery, a mixed-house basket, and pickup/local/outside-Awendo fulfillment choices. Products are assigned to one flat category; there are no parent-product or parent-category fields. Enabled categories appear on the homepage even when they have no active products. The owner manages categories, products, staff, stock, and storefront/shop details from the custom dashboard; use **Owner Administration → Settings** to edit shop contacts and location, the hero background, and its promotional images and copy.
 
 Staff heads can use **Sell** from their dashboard to record immediate cash counter sales. The sale creates a receipt, records the staff member, and deducts stock. Sales work without external internet when the Django app and database run on a computer at the shop and staff devices connect to that computer over the shop's local Wi-Fi/network.
 

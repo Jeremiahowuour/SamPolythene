@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171717">
-  <meta name="description" content="Shop everyday supermarket goods and wholesale supplies from Sam Polythene in Sare-Awendo.">
-  <title>{% block title %}Sam Polythene | Sare-Awendo{% endblock %}</title>
+  <meta name="description" content="Shop everyday supermarket goods and wholesale supplies from {{ shop_settings.shop_name }} in {{ shop_settings.location }}.">
+  {% if shop_settings.favicon %}<link rel="icon" href="{{ shop_settings.favicon.url }}">{% endif %}
+  <title>{% block title %}{{ shop_settings.shop_name }} | {{ shop_settings.location }}{% endblock %}</title>
   {% block external_scripts %}
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
@@ -14,14 +15,14 @@
 </head>
 <body class="bg-[#f8f8f3] text-slate-900 antialiased">
   <div class="bg-[#171717] px-4 py-2 text-center text-xs font-medium tracking-wide text-white">
-    Sare-Awendo · Main Highway, opposite the Bus Park <span class="mx-2 text-[#d9b84c]">|</span>
-    <a class="underline decoration-red-400 underline-offset-2" href="tel:+254714382801">Call 0714 382 801</a>
+    {{ shop_settings.location }} <span class="mx-2 text-[#d9b84c]">|</span>
+    <a class="underline decoration-red-400 underline-offset-2" href="tel:{{ shop_settings.primary_phone|cut:' ' }}">Call {{ shop_settings.primary_phone }}</a>
   </div>
   <nav class="sticky top-0 z-20 border-b border-stone-200/80 bg-white/95 backdrop-blur">
     <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <a href="{% url 'storefront' %}" class="flex shrink-0 items-center gap-2.5">
         <span class="grid h-10 w-10 place-items-center rounded-xl bg-red-700 text-sm font-black text-white">SP</span>
-        <span><span class="block text-sm font-black leading-tight tracking-wide text-stone-950">SAM POLYTHENE</span><span class="text-[10px] font-semibold uppercase tracking-widest text-stone-500">Market &amp; Wholesale</span></span>
+        <span><span class="block text-sm font-black leading-tight tracking-wide text-stone-950">{{ shop_settings.shop_name|upper }}</span><span class="text-[10px] font-semibold uppercase tracking-widest text-stone-500">Market &amp; Wholesale</span></span>
       </a>
       <div class="hidden items-center gap-4 md:flex">
         <a href="{% url 'storefront' %}" class="text-sm font-semibold text-stone-600 hover:text-red-700">Home</a>
@@ -40,7 +41,7 @@
         </details>
         {% if user.is_authenticated %}
           <a href="{% url 'dashboard' %}" class="hidden text-sm font-semibold text-stone-600 hover:text-red-700 sm:inline">Dashboard</a>
-          <a href="{% url 'logout' %}" class="hidden text-sm text-stone-500 lg:inline">Logout</a>
+          <a href="{% url 'logout' %}" class="hidden text-sm text-stone-500 sm:inline">Logout</a>
         {% else %}
           <a href="{% url 'login' %}" class="hidden text-sm font-semibold text-stone-600 hover:text-red-700 sm:inline">Staff login</a>
         {% endif %}
@@ -53,11 +54,11 @@
   {% block content %}{% endblock %}
   <footer class="mt-16 border-t-4 border-red-700 bg-[#171717] text-white">
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
-      <div><p class="font-black tracking-wide">SAM POLYTHENE</p><p class="mt-2 max-w-sm text-sm leading-6 text-white/65">Your neighbourhood supermarket and wholesale stop in Sare-Awendo.</p></div>
-      <div><p class="text-xs font-bold uppercase tracking-widest text-[#d9b84c]">Visit us</p><p class="mt-2 text-sm">Main Highway, opposite the Bus Park<br>Sare-Awendo, Kenya</p></div>
-      <div><p class="text-xs font-bold uppercase tracking-widest text-[#d9b84c]">Contact</p><p class="mt-2 text-sm"><a href="tel:+254714382801">0714 382 801</a><br><a href="tel:+254742288650">0742 288 650</a></p></div>
+      <div><p class="font-black tracking-wide">{{ shop_settings.shop_name|upper }}</p><p class="mt-2 max-w-sm text-sm leading-6 text-white/65">Your neighbourhood supermarket and wholesale stop.</p></div>
+      <div><p class="text-xs font-bold uppercase tracking-widest text-[#d9b84c]">Visit us</p><p class="mt-2 text-sm">{{ shop_settings.location }}</p></div>
+      <div><p class="text-xs font-bold uppercase tracking-widest text-[#d9b84c]">Contact</p><p class="mt-2 text-sm"><a href="tel:{{ shop_settings.primary_phone|cut:' ' }}">{{ shop_settings.primary_phone }}</a>{% if shop_settings.secondary_phone %}<br><a href="tel:{{ shop_settings.secondary_phone|cut:' ' }}">{{ shop_settings.secondary_phone }}</a>{% endif %}{% if shop_settings.contact_email %}<br><a href="mailto:{{ shop_settings.contact_email }}">{{ shop_settings.contact_email }}</a>{% endif %}</p></div>
     </div>
-    <div class="border-t border-white/10 px-4 py-4 text-center text-xs text-white/50">© Sam Polythene · Sare-Awendo</div>
+    <div class="border-t border-white/10 px-4 py-4 text-center text-xs text-white/50">© {{ shop_settings.shop_name }} · {{ shop_settings.location }}</div>
   </footer>
 </body>
 </html>

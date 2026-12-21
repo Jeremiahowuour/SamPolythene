@@ -1,3 +1,5 @@
+from io import BytesIO
+from tempfile import TemporaryDirectory
 from datetime import timedelta
 
 from django.test import TestCase
@@ -5,11 +7,13 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.utils import timezone
+from PIL import Image
 
 from .forms import CategoryForm, ProductForm
-from .models import Category, House, Product
+from .models import Category, House, Product, StoreSettings
 
 
 class ProductImageTest(TestCase):
@@ -185,6 +189,13 @@ class StorefrontFilterTest(TestCase):
 
         self.assertEqual(list(response.context['products']), [self.out_of_stock])
 
+    def test_hero_search_finds_products_by_name_or_code(self):
+        response = self.client.get(reverse('storefront'), {'q': 'SUP-IN'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['products']), [self.in_stock])
+        self.assertContains(response, 'value="SUP-IN"')
+
     def test_homepage_keeps_hero_and_places_category_banners_under_it(self):
         response = self.client.get(reverse('storefront'))
         content = response.content.decode()
@@ -193,6 +204,25 @@ class StorefrontFilterTest(TestCase):
         self.assertLess(content.index('Your everyday shop.'), content.index('Shop by category'))
         self.assertLess(content.index('Shop by category'), content.index('Choose your house'))
         self.assertContains(response, reverse('category_detail', args=[self.groceries.slug]))
+
+    def test_homepage_shows_every_enabled_category_even_without_active_products(self):
+        empty_category = Category.objects.create(
+            name='Seasonal gifts',
+            slug='seasonal-gifts',
+            show_on_homepage=True,
+        )
+        hidden_category = Category.objects.create(
+            name='Private stock',
+            slug='private-stock',
+            show_on_homepage=False,
+        )
+
+        response = self.client.get(reverse('storefront'))
+
+        self.assertIn(empty_category, response.context['banner_categories'])
+        self.assertNotIn(hidden_category, response.context['banner_categories'])
+        self.assertContains(response, empty_category.name)
+        self.assertNotContains(response, hidden_category.name)
 
     def test_category_page_shows_only_products_in_that_category(self):
         sugar = Category.objects.create(
@@ -289,6 +319,70 @@ class OwnerCategoryManagementTest(TestCase):
         form = CategoryForm()
 
         self.assertNotIn('parent', form.fields)
+
+
+class OwnerStoreSettingsTest(TestCase):
+    def setUp(self):
+        self.media_dir = TemporaryDirectory()
+        self.media_override = override_settings(MEDIA_ROOT=self.media_dir.name)
+        self.media_override.enable()
+        self.addCleanup(self.media_dir.cleanup)
+        self.addCleanup(self.media_override.disable)
+        self.owner = get_user_model().objects.create_user(
+            username='settings-owner',
+            password='test-password',
+            role='OWNER',
+        )
+        self.client.force_login(self.owner)
+
+    def test_owner_can_update_shop_details_and_storefront_promotion(self):
+        image_buffer = BytesIO()
+        Image.new('RGB', (1, 1), color='red').save(image_buffer, format='PNG')
+        image_data = image_buffer.getvalue()
+        response = self.client.post(reverse('store_settings'), {
+            'shop_name': 'New Year Market',
+            'primary_phone': '+254700123456',
+            'secondary_phone': '',
+            'contact_email': 'hello@example.com',
+            'location': 'Awendo town centre',
+            'promo_kicker': 'Holiday offer',
+            'promo_title': 'Merry Christmas!',
+            'promo_description': 'Save on selected household goods.',
+            'hero_background': SimpleUploadedFile(
+                'hero.png', image_data, content_type='image/png',
+            ),
+            'favicon': SimpleUploadedFile(
+                'favicon.png', image_data, content_type='image/png',
+            ),
+            'promo_image_primary': SimpleUploadedFile(
+                'promotion.png', image_data, content_type='image/png',
+            ),
+        })
+
+        self.assertRedirects(response, reverse('store_settings'))
+        storefront = self.client.get(reverse('storefront'))
+        settings = StoreSettings.objects.get()
+
+        self.assertContains(storefront, 'New Year Market')
+        self.assertContains(storefront, 'mailto:hello@example.com')
+        self.assertContains(storefront, 'Awendo town centre')
+        self.assertContains(storefront, 'Merry Christmas!')
+        self.assertContains(storefront, 'Holiday offer')
+        self.assertContains(storefront, settings.hero_background.url)
+        self.assertContains(storefront, f'<link rel="icon" href="{settings.favicon.url}">')
+        self.assertContains(storefront, settings.promo_image_primary.url)
+
+    def test_non_owner_cannot_access_store_settings(self):
+        staff = get_user_model().objects.create_user(
+            username='settings-staff',
+            password='test-password',
+            role='SUPERMARKET_HEAD',
+        )
+        self.client.force_login(staff)
+
+        response = self.client.get(reverse('store_settings'))
+
+        self.assertEqual(response.status_code, 403)
 
 
 class OwnerStockManagementTest(TestCase):

@@ -13,6 +13,7 @@ urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
     path('dashboard/notifications/', views.dashboard_notifications, name='dashboard_notifications'),
     path('owner/', views.owner_administration, name='owner_administration'),
+    path('owner/settings/', views.store_settings, name='store_settings'),
     path('inventory/stock/', views.stock_movement, name='stock_movement'),
     path('inventory/expiry/', views.expiry_list, name='expiry_list'),
     path('login/', views.login_view, name='login'),

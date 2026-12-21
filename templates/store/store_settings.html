@@ -1,0 +1,67 @@
+{% extends "store/base.html" %}
+{% block content %}
+<main class="mx-auto max-w-3xl px-4 py-8">
+  <div class="mb-6">
+    <a href="{% url 'owner_administration' %}" class="text-sm font-bold text-red-700">← Owner Administration</a>
+    <p class="mt-3 text-sm font-bold uppercase tracking-wide text-red-700">Owner tools</p>
+    <h1 class="text-3xl font-black">Settings</h1>
+    <p class="mt-2 max-w-2xl text-slate-600">Manage the shop details and the content shown in the storefront hero.</p>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="space-y-6 rounded-xl border bg-white p-5 sm:p-7">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div role="alert" class="rounded bg-red-50 p-3 text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+    <section>
+      <h2 class="mb-3 text-lg font-black">Shop information</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% for field in form %}
+          {% if field.name == 'shop_name' or field.name == 'primary_phone' or field.name == 'secondary_phone' or field.name == 'contact_email' or field.name == 'location' %}
+          <label class="block text-sm font-bold {% if field.name == 'location' %}sm:col-span-2{% endif %}">
+            {{ field.label }}{% if field.field.required %} *{% endif %}
+            {{ field }}
+            {% if field.errors %}<span role="alert" class="block text-xs text-red-700">{{ field.errors|striptags }}</span>{% endif %}
+          </label>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    <section class="border-t pt-5">
+      <h2 class="mb-1 text-lg font-black">Storefront hero</h2>
+      <p class="mb-4 text-sm text-slate-600">Upload a background image and promotional panel images. Leave an image empty to keep the current illustration or dark background.</p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% for field in form %}
+          {% if field.name == 'hero_background' or field.name == 'promo_image_primary' or field.name == 'promo_image_secondary' %}
+          <label class="block text-sm font-bold {% if field.name == 'hero_background' %}sm:col-span-2{% endif %}">
+            {{ field.label }}
+            {{ field }}
+            {% if field.errors %}<span role="alert" class="block text-xs text-red-700">{{ field.errors|striptags }}</span>{% endif %}
+          </label>
+          {% endif %}
+        {% endfor %}
+        {% for field in form %}
+          {% if field.name == 'promo_kicker' or field.name == 'promo_title' or field.name == 'promo_description' %}
+          <label class="block text-sm font-bold {% if field.name == 'promo_description' %}sm:col-span-2{% endif %}">
+            {{ field.label }}
+            {{ field }}
+            {% if field.errors %}<span role="alert" class="block text-xs text-red-700">{{ field.errors|striptags }}</span>{% endif %}
+          </label>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    <section class="border-t pt-5">
+      <h2 class="mb-1 text-lg font-black">Favicon</h2>
+      <p class="mb-4 text-sm text-slate-600">Choose the image shown in the browser tab. Upload a PNG or ICO file; use the clear option to remove the current favicon.</p>
+      <label class="block text-sm font-bold">
+        {{ form.favicon.label }}
+        {{ form.favicon }}
+        {% if form.favicon.help_text %}<span class="mt-1 block text-xs font-normal text-slate-600">{{ form.favicon.help_text }}</span>{% endif %}
+        {% if form.favicon.errors %}<span role="alert" class="block text-xs text-red-700">{{ form.favicon.errors|striptags }}</span>{% endif %}
+      </label>
+    </section>
+    <div class="flex flex-wrap gap-3 border-t pt-5">
+      <button class="rounded-lg bg-red-700 px-5 py-3 font-bold text-white">Save Settings</button>
+      <a href="{% url 'owner_administration' %}" class="rounded-lg border px-5 py-3 font-bold">Cancel</a>
+    </div>
+  </form>
+</main>
+{% endblock %}
